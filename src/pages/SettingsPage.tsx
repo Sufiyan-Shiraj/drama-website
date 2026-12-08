@@ -1,0 +1,555 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowLeft,
+  ArrowUpCircle,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Database,
+  Download,
+  LogOut,
+  Monitor,
+  Palette,
+  RefreshCw,
+  ShieldCheck,
+} from 'lucide-react';
+import { useAuth } from '../hooks/useAuth';
+import { useDramaStore } from '../hooks/useDramaStore';
+import { useTheme, type PaletteId } from '../hooks/useTheme';
+import { isTauriRuntime } from '../platform';
+import {
+  checkForUpdate,
+  formatBytes,
+  installUpdate,
+  refreshUpdaterAvailability,
+  useUpdate,
+} from '../state/updates';
+
+const THEME_CARDS: Array<{
+  id: PaletteId;
+  name: string;
+  subtitle: string;
+  bg: string;
+  surface: string;
+  accent: string;
+  text: string;
+}> = [
+  {
+    id: 'jade',
+    name: 'Jade',
+    subtitle: 'Deep twilight emerald for evening viewing',
+    bg: 'linear-gradient(155deg, #113133 0%, #1e473c 100%)',
+    surface: '#194245',
+    accent: '#f0bc6e',
+    text: '#faf8f2',
+  },
+  {
+    id: 'matcha',
+    name: 'Matcha',
+    subtitle: 'Warm sage cream for daylight reading',
+    bg: 'linear-gradient(160deg, #dfebe2 0%, #f9f6ee 100%)',
+    surface: '#faf8f2',
+    accent: '#b8442a',
+    text: '#13221a',
+  },
+];
+
+export function SettingsPage() {
+  const { palette, setPalette } = useTheme();
+  const { user, isOwner, loading: authLoading, authError, signInWithGoogle, signOut, completeOAuthUrl } =
+    useAuth();
+  const { dramas, views, options, properties, offlineFallback, refresh } = useDramaStore();
+  const update = useUpdate();
+
+  const isTauri = isTauriRuntime();
+  const [appVersion, setAppVersion] = useState('0.1.0');
+  const [signingIn, setSigningIn] = useState(false);
+  const [showManualAuth, setShowManualAuth] = useState(false);
+  const [callbackDraft, setCallbackDraft] = useState('');
+  const [manualAuthBusy, setManualAuthBusy] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isTauri) return;
+    void refreshUpdaterAvailability();
+    import('@tauri-apps/api/app')
+      .then(({ getVersion }) => getVersion())
+      .then((v) => setAppVersion(v))
+      .catch(() => {});
+  }, [isTauri]);
+
+  async function handleGoogleLogin() {
+    setLocalError(null);
+    setSigningIn(true);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Failed to start Google sign-in');
+      setSigningIn(false);
+    }
+  }
+
+  async function handleManualCallback(e: React.FormEvent) {
+    e.preventDefault();
+    if (!callbackDraft.trim()) return;
+    setLocalError(null);
+    setManualAuthBusy(true);
+    try {
+      await completeOAuthUrl(callbackDraft.trim());
+      setCallbackDraft('');
+      setShowManualAuth(false);
+    } catch (err) {
+      setLocalError(err instanceof Error ? err.message : 'Could not complete sign-in from URL');
+    } finally {
+      setManualAuthBusy(false);
+    }
+  }
+
+  async function handleSyncNow() {
+    setSyncing(true);
+    try {
+      await refresh();
+      setSyncedAt(new Date().toLocaleTimeString());
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  const updateBusy =
+    update.phase === 'checking' ||
+    update.phase === 'downloading' ||
+    update.phase === 'restarting';
+
+  const downloadPct =
+    update.phase === 'downloading' && update.total && update.total > 0
+      ? Math.min(100, Math.round((update.done / update.total) * 100))
+      : update.phase === 'restarting'
+        ? 100
+        : null;
+
+  const displayAuthError = localError || authError;
+
+  return (
+    <div className="theme-canvas min-h-screen">
+      <div
+        style={{ backgroundColor: 'var(--surface-solid)', borderColor: 'var(--divider)' }}
+        className="sticky top-0 z-20 border-b px-4 py-3 sm:px-8"
+      >
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+          <Link
+            to="/"
+            style={{ color: 'var(--text-primary)' }}
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider hover:opacity-80"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Drama Ranking</span>
+          </Link>
+          <span
+            style={{ color: 'var(--text-muted)' }}
+            className="font-mono-num text-[11px] uppercase tracking-wider"
+          >
+            {isTauri ? `Desktop v${appVersion}` : 'Web / PWA'}
+          </span>
+        </div>
+      </div>
+
+      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8">
+        <div>
+          <h1 className="font-display text-3xl font-bold tracking-tight">Settings</h1>
+          <p style={{ color: 'var(--text-muted)' }} className="mt-1 text-sm">
+            Account access, appearance, offline cache, and desktop updates.
+          </p>
+        </div>
+
+        {/* Account / Owner Login */}
+        <section
+          style={{
+            backgroundColor: 'var(--surface-elevated)',
+            borderColor: 'var(--divider-strong)',
+          }}
+          className="rounded-2xl border p-5 shadow-lg"
+        >
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck style={{ color: 'var(--accent)' }} className="h-5 w-5" />
+            <h2 className="font-display text-lg font-semibold">Owner Account</h2>
+          </div>
+
+          {displayAuthError ? (
+            <div className="mt-3 rounded-xl border-l-2 border-rose-500 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+              {displayAuthError}
+            </div>
+          ) : null}
+
+          {authLoading ? (
+            <div
+              style={{ backgroundColor: 'var(--surface-hover)' }}
+              className="mt-4 h-12 animate-pulse rounded-xl"
+            />
+          ) : isOwner && user ? (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span
+                    style={{
+                      backgroundColor: 'var(--badge-ok-bg)',
+                      borderColor: 'var(--badge-ok-border)',
+                      color: 'var(--badge-ok-text)',
+                    }}
+                    className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                  >
+                    Signed in as Owner
+                  </span>
+                  <span className="font-mono-num text-xs font-medium">{user.email}</span>
+                </div>
+                <p style={{ color: 'var(--text-muted)' }} className="mt-1.5 text-xs">
+                  Editing, drag-ranking, banner uploads, and data import/export are enabled.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={signOut}
+                style={{ borderColor: 'var(--divider-strong)', color: 'var(--text-primary)' }}
+                className="inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium hover:opacity-80"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Sign out
+              </button>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p style={{ color: 'var(--text-secondary)' }} className="max-w-md text-xs leading-relaxed">
+                  Currently viewing in read-only mode. Sign in with the owner Google account to
+                  edit dramas, rank order, tags, and banners.
+                </p>
+                <button
+                  type="button"
+                  disabled={signingIn}
+                  onClick={handleGoogleLogin}
+                  className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-[#111827] shadow-sm transition hover:bg-gray-50 disabled:opacity-60"
+                >
+                  {signingIn ? 'Opening browser...' : 'Continue with Google'}
+                </button>
+              </div>
+
+              {isTauri ? (
+                <div
+                  style={{
+                    borderColor: 'var(--divider)',
+                    backgroundColor: 'var(--surface-hover)',
+                  }}
+                  className="rounded-xl border p-3 text-xs"
+                >
+                  <p style={{ color: 'var(--text-muted)' }} className="leading-relaxed">
+                    Google sign-in opens your default browser and returns via{' '}
+                    <code className="font-mono-num">dramaranking://auth/callback</code>. Make sure
+                    that URL is added to Supabase Auth Redirect URLs.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowManualAuth((v) => !v)}
+                    style={{ color: 'var(--text-primary)' }}
+                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold hover:opacity-80"
+                  >
+                    {showManualAuth ? (
+                      <ChevronDown className="h-3.5 w-3.5" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    )}
+                    Didn’t bounce back? Paste redirect URL
+                  </button>
+                  {showManualAuth ? (
+                    <form onSubmit={handleManualCallback} className="mt-2.5 flex gap-2">
+                      <input
+                        type="url"
+                        value={callbackDraft}
+                        onChange={(e) => setCallbackDraft(e.target.value)}
+                        placeholder="dramaranking://auth/callback?code=... or http://..."
+                        style={{
+                          borderColor: 'var(--divider-strong)',
+                          backgroundColor: 'var(--surface-solid)',
+                          color: 'var(--text-primary)',
+                        }}
+                        className="min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
+                      />
+                      <button
+                        type="submit"
+                        disabled={manualAuthBusy || !callbackDraft.trim()}
+                        style={{
+                          backgroundColor: 'var(--accent)',
+                          color: 'var(--accent-contrast)',
+                        }}
+                        className="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                      >
+                        {manualAuthBusy ? '...' : 'Apply'}
+                      </button>
+                    </form>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
+          )}
+        </section>
+
+        {/* Appearance / Theme */}
+        <section
+          style={{
+            backgroundColor: 'var(--surface-elevated)',
+            borderColor: 'var(--divider-strong)',
+          }}
+          className="rounded-2xl border p-5 shadow-lg"
+        >
+          <div className="flex items-center gap-2.5">
+            <Palette style={{ color: 'var(--accent)' }} className="h-5 w-5" />
+            <h2 className="font-display text-lg font-semibold">Appearance</h2>
+          </div>
+          <p style={{ color: 'var(--text-muted)' }} className="mt-1 text-xs">
+            Choose between Jade and Matcha—transitions softly across the entire view.
+          </p>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {THEME_CARDS.map((card) => {
+              const active = palette === card.id;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => setPalette(card.id)}
+                  style={{
+                    borderColor: active ? 'var(--accent)' : 'var(--divider)',
+                    backgroundColor: active ? 'var(--surface-hover)' : 'transparent',
+                  }}
+                  className="flex items-center gap-3.5 rounded-xl border p-3.5 text-left transition hover:opacity-95"
+                >
+                  <div
+                    style={{ background: card.bg, borderColor: 'var(--divider-strong)' }}
+                    className="relative flex h-12 w-16 shrink-0 items-center justify-center rounded-lg border shadow-inner"
+                  >
+                    <span
+                      style={{ backgroundColor: card.surface }}
+                      className="h-6 w-10 rounded border border-black/10"
+                    />
+                    <span
+                      style={{ backgroundColor: card.accent }}
+                      className="absolute bottom-1.5 right-1.5 h-2.5 w-2.5 rounded-full"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-display text-sm font-semibold">{card.name}</span>
+                      {active ? (
+                        <Check style={{ color: 'var(--accent)' }} className="h-4 w-4" />
+                      ) : null}
+                    </div>
+                    <p style={{ color: 'var(--text-muted)' }} className="mt-0.5 text-xs">
+                      {card.subtitle}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Desktop Self-Updater (Tauri) */}
+        <section
+          style={{
+            backgroundColor: 'var(--surface-elevated)',
+            borderColor: 'var(--divider-strong)',
+          }}
+          className="rounded-2xl border p-5 shadow-lg"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Monitor style={{ color: 'var(--accent)' }} className="h-5 w-5" />
+              <div>
+                <h2 className="font-display text-lg font-semibold">Desktop Updates</h2>
+                <p style={{ color: 'var(--text-muted)' }} className="text-xs">
+                  {isTauri
+                    ? `Installed version v${appVersion}`
+                    : 'Only available inside the desktop (Tauri) app'}
+                </p>
+              </div>
+            </div>
+
+            {isTauri ? (
+              update.phase === 'available' ? (
+                <button
+                  type="button"
+                  onClick={() => void installUpdate()}
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90"
+                >
+                  <ArrowUpCircle className="h-4 w-4" />
+                  Update to v{update.version} &amp; restart
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={update.phase === 'off' || updateBusy}
+                  onClick={() => void checkForUpdate()}
+                  style={{
+                    borderColor: 'var(--divider-strong)',
+                    color: 'var(--text-primary)',
+                    backgroundColor: 'var(--surface-hover)',
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${update.phase === 'checking' ? 'animate-spin' : ''}`} />
+                  {update.phase === 'checking'
+                    ? 'Checking...'
+                    : update.phase === 'downloading'
+                      ? 'Downloading...'
+                      : update.phase === 'restarting'
+                        ? 'Restarting...'
+                        : 'Check for updates'}
+                </button>
+              )
+            ) : null}
+          </div>
+
+          <div className="mt-4">
+            {!isTauri ? (
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs leading-relaxed">
+                The web/PWA version updates automatically in your browser. Open the Windows desktop
+                app to check for signed desktop builds.
+              </p>
+            ) : update.phase === 'off' ? (
+              <div
+                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                className="rounded-xl border p-3 text-xs leading-relaxed"
+              >
+                <span className="font-semibold">Local / unsigned build:</span> self-updates turn on
+                automatically in signed release builds when{' '}
+                <code className="font-mono-num">DRAMA_UPDATER_PUBKEY</code> is configured (matching{' '}
+                <code className="font-mono-num">.github/workflows/release.yml</code>).
+              </div>
+            ) : update.phase === 'failed' ? (
+              <div className="rounded-xl border-l-2 border-rose-500 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-400">
+                Update check failed: {update.message}
+              </div>
+            ) : update.phase === 'available' ? (
+              <div
+                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                className="space-y-2 rounded-xl border p-3.5"
+              >
+                <div className="flex items-center gap-2 text-xs font-semibold">
+                  <Download style={{ color: 'var(--accent)' }} className="h-4 w-4" />
+                  <span>Drama Ranking v{update.version} is ready to install</span>
+                </div>
+                {update.notes ? (
+                  <pre
+                    style={{ color: 'var(--text-secondary)' }}
+                    className="max-h-36 overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed"
+                  >
+                    {update.notes}
+                  </pre>
+                ) : null}
+              </div>
+            ) : update.phase === 'downloading' || update.phase === 'restarting' ? (
+              <div className="space-y-2">
+                <div
+                  style={{ backgroundColor: 'var(--divider)' }}
+                  className="h-2 w-full overflow-hidden rounded-full"
+                >
+                  <div
+                    style={{
+                      backgroundColor: 'var(--accent)',
+                      width: downloadPct !== null ? `${downloadPct}%` : '40%',
+                    }}
+                    className={`h-full rounded-full transition-[width] duration-200 ${
+                      downloadPct === null ? 'animate-pulse' : ''
+                    }`}
+                  />
+                </div>
+                <p style={{ color: 'var(--text-muted)' }} className="font-mono-num text-xs">
+                  {update.phase === 'restarting'
+                    ? `Installed v${update.version}. Restarting onto the new version...`
+                    : update.total
+                      ? `Downloading v${update.version}: ${formatBytes(update.done)} of ${formatBytes(update.total)} (${downloadPct}%)`
+                      : `Downloading v${update.version}: ${formatBytes(update.done)}`}
+                </p>
+              </div>
+            ) : update.phase === 'checking' ? (
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs">
+                Checking GitHub Releases for a newer desktop build...
+              </p>
+            ) : (
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs">
+                {update.checkedAt
+                  ? `You're up to date on v${appVersion} (checked ${new Date(update.checkedAt).toLocaleTimeString()}).`
+                  : 'Click "Check for updates" to download and install new releases in place.'}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Local Cache & Sync */}
+        <section
+          style={{
+            backgroundColor: 'var(--surface-elevated)',
+            borderColor: 'var(--divider-strong)',
+          }}
+          className="rounded-2xl border p-5 shadow-lg"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <Database style={{ color: 'var(--accent)' }} className="h-5 w-5" />
+              <div>
+                <h2 className="font-display text-lg font-semibold">Local Cache &amp; Sync</h2>
+                <p style={{ color: 'var(--text-muted)' }} className="text-xs">
+                  {isTauri
+                    ? 'Stored in SQLite (drama_cache.db) + IndexedDB fallback'
+                    : 'Stored in IndexedDB + PWA service worker cache'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={syncing}
+              onClick={handleSyncNow}
+              style={{
+                borderColor: 'var(--divider-strong)',
+                color: 'var(--text-primary)',
+                backgroundColor: 'var(--surface-hover)',
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:opacity-85 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+              {syncing ? 'Syncing...' : 'Refresh from Supabase'}
+            </button>
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {[
+              { label: 'Dramas', value: dramas.length },
+              { label: 'Views', value: views.length },
+              { label: 'Properties', value: properties.length },
+              { label: 'Tag Options', value: options.length },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                className="rounded-xl border px-3 py-2.5"
+              >
+                <div style={{ color: 'var(--text-muted)' }} className="text-[11px]">
+                  {stat.label}
+                </div>
+                <div className="mt-0.5 font-mono-num text-lg font-semibold">{stat.value}</div>
+              </div>
+            ))}
+          </div>
+
+          <p style={{ color: 'var(--text-muted)' }} className="mt-3 text-xs">
+            Status: {offlineFallback ? 'Offline snapshot active' : 'Online'}
+            {syncedAt ? ` · Last refreshed at ${syncedAt}` : ''}
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,300 @@
+import { useMemo, useState } from 'react';
+import { AddPropertyModal } from '../components/AddPropertyModal';
+import { DataTransferModal } from '../components/DataTransferModal';
+import { DramaPreviewDrawer } from '../components/DramaPreviewDrawer';
+import { HeroBanner } from '../components/HeroBanner';
+import { ManageOptionsModal } from '../components/ManageOptionsModal';
+import { RankingGallery } from '../components/RankingGallery';
+import { ViewToolbar } from '../components/ViewToolbar';
+import { WatchOrderTable } from '../components/WatchOrderTable';
+import { useAuth } from '../hooks/useAuth';
+import { useDramaStore } from '../hooks/useDramaStore';
+import { useTheme } from '../hooks/useTheme';
+import type { Drama, ViewConfig } from '../lib/types';
+import {
+  countActiveFilterRules,
+  filterDramas,
+  searchDramas,
+  sortDramas,
+} from '../lib/viewEngine';
+
+export function HomePage() {
+  const { isOwner, user, signOut } = useAuth();
+  const {
+    dramas,
+    options,
+    properties,
+    views,
+    banner,
+    loading,
+    offlineFallback,
+    error,
+    optionsMap,
+    optionsByProperty,
+    propertyMap,
+    rankNumberMap,
+    createDrama,
+    updateDrama,
+    deleteDrama,
+    reorderDramaRank,
+    updateViewConfig,
+    createView,
+    renameView,
+    duplicateView,
+    deleteView,
+    updateBanner,
+    addOption,
+    renameOption,
+    recolorOption,
+    reorderOptions,
+    deleteOption,
+    addProperty,
+    renameProperty,
+    deleteProperty,
+    reorderProperties,
+    applyNotionImport,
+    restoreBackup,
+  } = useDramaStore();
+
+  const { palette, setPalette } = useTheme();
+
+  const [selectedViewId, setSelectedViewId] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDramaId, setSelectedDramaId] = useState<string | null>(null);
+  const [manageOptionsProp, setManageOptionsProp] = useState<string | null>(null);
+  const [addPropertyOpen, setAddPropertyOpen] = useState(false);
+  const [dataModalOpen, setDataModalOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const activeView = useMemo(
+    () =>
+      views.find((v) => v.id === selectedViewId) ||
+      views.find((v) => v.is_default) ||
+      views[0] ||
+      null,
+    [views, selectedViewId]
+  );
+
+  const activeDramas = useMemo(() => {
+    const searched = searchDramas(dramas, searchQuery);
+    const filtered = filterDramas(searched, activeView?.config?.filters, propertyMap);
+    const defaultSorts =
+      activeView?.layout === 'table'
+        ? [{ property: 'watchOrder', direction: 'asc' as const }]
+        : [{ property: 'rank_position', direction: 'asc' as const }];
+    const sorts = activeView?.config?.sorts?.length ? activeView.config.sorts : defaultSorts;
+    return sortDramas(filtered, sorts);
+  }, [dramas, searchQuery, activeView, propertyMap]);
+
+  const finishedCount = useMemo(
+    () => dramas.filter((d) => d.watch_status === 'Finished').length,
+    [dramas]
+  );
+  const watchlistCount = useMemo(
+    () => dramas.filter((d) => d.watch_status !== 'Finished').length,
+    [dramas]
+  );
+
+  const selectedDrama: Drama | null = useMemo(
+    () => dramas.find((d) => d.id === selectedDramaId) || null,
+    [dramas, selectedDramaId]
+  );
+
+  const canDragRank =
+    activeView?.layout === 'gallery' &&
+    !searchQuery.trim() &&
+    countActiveFilterRules(activeView.config?.filters) === 0 &&
+    (!activeView.config?.sorts?.length ||
+      activeView.config.sorts[0]?.property === 'rank_position');
+
+  async function handleUpdateConfig(patch: Partial<ViewConfig>) {
+    if (!activeView) return;
+    setActionError(null);
+    try {
+      await updateViewConfig(activeView.id, patch, isOwner);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to save view settings');
+    }
+  }
+
+  async function handleCreateDrama() {
+    setActionError(null);
+    try {
+      const created = await createDrama('Untitled Drama');
+      setSelectedDramaId(created.id);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to create drama');
+    }
+  }
+
+  const visibleColumns =
+    activeView?.config?.visibleProperties ||
+    (activeView?.layout === 'table'
+      ? [
+          'title',
+          'genres',
+          'tags',
+          'rating',
+          'releaseDate',
+          'totalEpisodes',
+          'whereToWatch',
+          'director',
+          'writer',
+          'clickToWatch',
+        ]
+      : ['rating', 'type', 'cast', 'genres', 'totalEpisodes', 'tags', 'availableInDramaKey', 'note']);
+
+  return (
+    <div className="theme-canvas min-h-screen">
+      <HeroBanner
+        banner={banner}
+        isOwner={isOwner}
+        ownerEmail={user?.email}
+        totalCount={dramas.length}
+        finishedCount={finishedCount}
+        watchlistCount={watchlistCount}
+        offlineFallback={offlineFallback}
+        onUpdateBanner={updateBanner}
+        onSignOut={signOut}
+      />
+
+      <ViewToolbar
+        views={views}
+        activeView={activeView}
+        onSelectView={setSelectedViewId}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        properties={properties}
+        optionsByProperty={optionsByProperty}
+        isOwner={isOwner}
+        palette={palette}
+        onPaletteChange={setPalette}
+        onUpdateConfig={handleUpdateConfig}
+        onCreateDrama={handleCreateDrama}
+        onCreateView={async (name, layout) => {
+          const created = await createView(name, layout);
+          setSelectedViewId(created.id);
+        }}
+        onRenameView={renameView}
+        onDuplicateView={async (id) => {
+          const dup = await duplicateView(id);
+          setSelectedViewId(dup.id);
+        }}
+        onDeleteView={async (id) => {
+          await deleteView(id);
+          setSelectedViewId(null);
+        }}
+        onOpenManageOptions={() => setManageOptionsProp('genres')}
+        onOpenManageProperties={() => setAddPropertyOpen(true)}
+        onOpenDataModal={() => setDataModalOpen(true)}
+      />
+
+      <main className="mx-auto max-w-[1440px] px-4 pb-24 pt-4 sm:px-8 md:px-12">
+        {error || actionError ? (
+          <div className="mt-4 border-l-2 border-rose-500 bg-rose-500/10 px-4 py-3 text-sm text-rose-400">
+            {error || actionError}
+          </div>
+        ) : null}
+
+        {loading ? (
+          <div className="mt-8 space-y-6">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                className="h-24 animate-pulse border-b"
+              />
+            ))}
+          </div>
+        ) : activeView?.layout === 'table' ? (
+          <WatchOrderTable
+            dramas={activeDramas}
+            config={activeView.config || {}}
+            propertyMap={propertyMap}
+            optionsMap={optionsMap}
+            optionsByProperty={optionsByProperty}
+            isOwner={isOwner}
+            onUpdateConfig={handleUpdateConfig}
+            onSelectDrama={(d) => setSelectedDramaId(d.id)}
+          />
+        ) : (
+          <RankingGallery
+            dramas={activeDramas}
+            config={activeView?.config || {}}
+            optionsMap={optionsMap}
+            optionsByProperty={optionsByProperty}
+            propertyMap={propertyMap}
+            rankNumberMap={rankNumberMap}
+            isOwner={isOwner}
+            canDragRank={canDragRank}
+            onReorderRank={async (groupItems, oldIdx, newIdx) => {
+              setActionError(null);
+              try {
+                await reorderDramaRank(groupItems, oldIdx, newIdx);
+              } catch (err) {
+                setActionError(err instanceof Error ? err.message : 'Failed to reorder rank');
+              }
+            }}
+            onSelectDrama={(d) => setSelectedDramaId(d.id)}
+          />
+        )}
+      </main>
+
+      <DramaPreviewDrawer
+        drama={selectedDrama}
+        rankNumber={selectedDrama ? rankNumberMap.get(selectedDrama.id) : undefined}
+        properties={properties}
+        optionsMap={optionsMap}
+        optionsByProperty={optionsByProperty}
+        isOwner={isOwner}
+        onUpdateDrama={updateDrama}
+        onDeleteDrama={deleteDrama}
+        onCreateOption={(property, name) => addOption({ property, name })}
+        onOpenManageOptions={(key) => setManageOptionsProp(key)}
+        onOpenAddProperty={() => setAddPropertyOpen(true)}
+        onClose={() => setSelectedDramaId(null)}
+      />
+
+      {isOwner && manageOptionsProp ? (
+        <ManageOptionsModal
+          initialPropertyKey={manageOptionsProp}
+          properties={properties}
+          optionsByProperty={optionsByProperty}
+          dramas={dramas}
+          onAddOption={addOption}
+          onRenameOption={renameOption}
+          onRecolorOption={recolorOption}
+          onReorderOptions={reorderOptions}
+          onDeleteOption={deleteOption}
+          onClose={() => setManageOptionsProp(null)}
+        />
+      ) : null}
+
+      {isOwner && addPropertyOpen ? (
+        <AddPropertyModal
+          properties={properties}
+          onAddProperty={addProperty}
+          onRenameProperty={renameProperty}
+          onDeleteProperty={deleteProperty}
+          onReorderProperties={reorderProperties}
+          onClose={() => setAddPropertyOpen(false)}
+        />
+      ) : null}
+
+      {isOwner && dataModalOpen ? (
+        <DataTransferModal
+          allDramas={dramas}
+          filteredDramas={activeDramas}
+          properties={properties}
+          options={options}
+          views={views}
+          banner={banner}
+          visibleColumns={visibleColumns}
+          onApplyNotionImport={applyNotionImport}
+          onRestoreBackup={restoreBackup}
+          onClose={() => setDataModalOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}

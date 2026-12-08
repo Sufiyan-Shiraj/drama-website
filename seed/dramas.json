@@ -1,0 +1,1817 @@
+{
+  "schemaVersion": 1,
+  "options": {
+    "type": [
+      {
+        "name": "T-Drama",
+        "color": "blue"
+      },
+      {
+        "name": "K-Drama",
+        "color": "orange"
+      },
+      {
+        "name": "C-Drama",
+        "color": "purple"
+      }
+    ],
+    "releaseStatus": [
+      {
+        "name": "Upcoming",
+        "color": "gray",
+        "group": "to-do"
+      },
+      {
+        "name": "On-going",
+        "color": "blue",
+        "group": "in-progress"
+      },
+      {
+        "name": "Finished Aired",
+        "color": "green",
+        "group": "complete"
+      }
+    ],
+    "watchStatus": [
+      {
+        "name": "Dropped",
+        "color": "gray"
+      },
+      {
+        "name": "Not Started",
+        "color": "yellow"
+      },
+      {
+        "name": "In Progress",
+        "color": "blue"
+      },
+      {
+        "name": "Finished",
+        "color": "green"
+      }
+    ],
+    "whereToWatch": [
+      {
+        "name": "Disney+",
+        "color": "blue"
+      },
+      {
+        "name": "Netflix",
+        "color": "red"
+      },
+      {
+        "name": "Viki",
+        "color": "gray"
+      },
+      {
+        "name": "Viu",
+        "color": "yellow"
+      },
+      {
+        "name": "iQIYI",
+        "color": "green"
+      },
+      {
+        "name": "Kocowa",
+        "color": "purple"
+      },
+      {
+        "name": "Amazon Prime Video",
+        "color": "pink"
+      },
+      {
+        "name": "KissKH",
+        "color": "brown"
+      }
+    ],
+    "tags": [
+      {
+        "name": "Love Triangle",
+        "color": "blue"
+      },
+      {
+        "name": "Workplace Romance",
+        "color": "default"
+      },
+      {
+        "name": "Friends to Lovers",
+        "color": "red"
+      },
+      {
+        "name": "Healthy",
+        "color": "green"
+      },
+      {
+        "name": "Disapproving Parent",
+        "color": "yellow"
+      },
+      {
+        "name": "Novel Adaptation",
+        "color": "blue"
+      },
+      {
+        "name": "Second Chance",
+        "color": "purple"
+      },
+      {
+        "name": "Enemies to Lovers",
+        "color": "brown"
+      },
+      {
+        "name": "Slow Burn",
+        "color": "pink"
+      },
+      {
+        "name": "University",
+        "color": "default"
+      },
+      {
+        "name": "Game",
+        "color": "gray"
+      },
+      {
+        "name": "First Love",
+        "color": "orange"
+      },
+      {
+        "name": "Age Gap",
+        "color": "pink"
+      },
+      {
+        "name": "High School",
+        "color": "red"
+      },
+      {
+        "name": "Historical",
+        "color": "yellow"
+      },
+      {
+        "name": "Martial Arts",
+        "color": "gray"
+      },
+      {
+        "name": "Modern",
+        "color": "purple"
+      },
+      {
+        "name": "Misunderstandings",
+        "color": "blue"
+      },
+      {
+        "name": "Childhood Friends",
+        "color": "gray"
+      },
+      {
+        "name": "Time Travel",
+        "color": "brown"
+      },
+      {
+        "name": "Noona",
+        "color": "yellow"
+      },
+      {
+        "name": "Transmigration",
+        "color": "orange"
+      }
+    ],
+    "genres": [
+      {
+        "name": "Romance",
+        "color": "pink"
+      },
+      {
+        "name": "Comedy",
+        "color": "yellow"
+      },
+      {
+        "name": "Thriller",
+        "color": "gray"
+      },
+      {
+        "name": "Action",
+        "color": "orange"
+      },
+      {
+        "name": "Horror",
+        "color": "red"
+      },
+      {
+        "name": "Adventure",
+        "color": "green"
+      },
+      {
+        "name": "Music",
+        "color": "blue"
+      },
+      {
+        "name": "Crime",
+        "color": "default"
+      },
+      {
+        "name": "Sci-fi",
+        "color": "green"
+      },
+      {
+        "name": "Animation",
+        "color": "brown"
+      },
+      {
+        "name": "Drama",
+        "color": "purple"
+      },
+      {
+        "name": "Sport",
+        "color": "blue"
+      },
+      {
+        "name": "Reality Show",
+        "color": "purple"
+      },
+      {
+        "name": "Fantasy",
+        "color": "brown"
+      },
+      {
+        "name": "Medic",
+        "color": "pink"
+      },
+      {
+        "name": "Family",
+        "color": "default"
+      },
+      {
+        "name": "Psychological",
+        "color": "gray"
+      },
+      {
+        "name": "Dystopia",
+        "color": "default"
+      },
+      {
+        "name": "Friendship",
+        "color": "green"
+      },
+      {
+        "name": "Law",
+        "color": "gray"
+      },
+      {
+        "name": "Business",
+        "color": "default"
+      },
+      {
+        "name": "Youth",
+        "color": "yellow"
+      },
+      {
+        "name": "Coming of Age",
+        "color": "brown"
+      },
+      {
+        "name": "Xianxia",
+        "color": "yellow"
+      },
+      {
+        "name": "Short",
+        "color": "green"
+      },
+      {
+        "name": "Gloomy",
+        "color": "gray"
+      },
+      {
+        "name": "Emotional",
+        "color": "orange"
+      },
+      {
+        "name": "Wuxia",
+        "color": "brown"
+      },
+      {
+        "name": "Mystery",
+        "color": "gray",
+        "colorGuessed": true
+      }
+    ],
+    "cast": [
+      {
+        "name": "Li Genyang",
+        "color": "yellow"
+      },
+      {
+        "name": "Chen Fantong",
+        "color": "default"
+      },
+      {
+        "name": "Leo Wu",
+        "color": "pink"
+      },
+      {
+        "name": "Zhao Jinmai",
+        "color": "purple"
+      },
+      {
+        "name": "Lai Kuanlin",
+        "color": "brown"
+      },
+      {
+        "name": "Landy Li",
+        "color": "gray"
+      },
+      {
+        "name": "Wen Junhui",
+        "color": "brown"
+      },
+      {
+        "name": "Zhang Miaoyi",
+        "color": "green"
+      },
+      {
+        "name": "Wang Anyu",
+        "color": "red"
+      },
+      {
+        "name": "Gina Jin",
+        "color": "blue"
+      },
+      {
+        "name": "Yang Yang",
+        "color": "purple"
+      },
+      {
+        "name": "Wang Churan",
+        "color": "brown"
+      },
+      {
+        "name": "Xiang Hanzhi",
+        "color": "blue"
+      },
+      {
+        "name": "Chen Zheyuan",
+        "color": "orange"
+      },
+      {
+        "name": "Zhao Lusi",
+        "color": "yellow"
+      },
+      {
+        "name": "Huang Zitao",
+        "color": "brown"
+      },
+      {
+        "name": "Song Zuer",
+        "color": "gray"
+      },
+      {
+        "name": "Chen Faiyu",
+        "color": "brown"
+      },
+      {
+        "name": "Zhang Jingyi",
+        "color": "green"
+      },
+      {
+        "name": "Dylan Wang",
+        "color": "red"
+      },
+      {
+        "name": "Esther Yu",
+        "color": "orange"
+      },
+      {
+        "name": "Angelababy",
+        "color": "gray"
+      },
+      {
+        "name": "Xu Mengjie",
+        "color": "blue"
+      },
+      {
+        "name": "Zhang Xincheng",
+        "color": "purple"
+      },
+      {
+        "name": "Janice Wu",
+        "color": "yellow"
+      },
+      {
+        "name": "Jeremy Tsui",
+        "color": "pink"
+      },
+      {
+        "name": "Qiao Xin",
+        "color": "yellow"
+      },
+      {
+        "name": "Yu Xuanchen",
+        "color": "pink"
+      },
+      {
+        "name": "Tu Zhiying",
+        "color": "brown"
+      },
+      {
+        "name": "Jun Tingwu",
+        "color": "purple"
+      },
+      {
+        "name": "Lu Yuxiao",
+        "color": "default"
+      },
+      {
+        "name": "Zhao Yiran",
+        "color": "blue"
+      },
+      {
+        "name": "Dilraba Dilmurat",
+        "color": "yellow"
+      },
+      {
+        "name": "Wang Ziyi",
+        "color": "green"
+      },
+      {
+        "name": "Zhang Ruonan",
+        "color": "blue"
+      },
+      {
+        "name": "Bai Jingting",
+        "color": "pink"
+      },
+      {
+        "name": "He Yu",
+        "color": "red"
+      },
+      {
+        "name": "Zhou Yutong",
+        "color": "orange"
+      },
+      {
+        "name": "Liu Te",
+        "color": "yellow"
+      },
+      {
+        "name": "Xu Kai",
+        "color": "green"
+      },
+      {
+        "name": "Cheng Xiao",
+        "color": "gray"
+      },
+      {
+        "name": "Tan Songyun",
+        "color": "brown"
+      },
+      {
+        "name": "Hou Minghao",
+        "color": "default"
+      },
+      {
+        "name": "Liu Yuning",
+        "color": "red"
+      },
+      {
+        "name": "Cheng Lei",
+        "color": "pink"
+      },
+      {
+        "name": "Zhou Ye",
+        "color": "orange"
+      },
+      {
+        "name": "Zhang Linghe",
+        "color": "green"
+      },
+      {
+        "name": "Tian Xiwei",
+        "color": "blue"
+      },
+      {
+        "name": "Meng Ziyi",
+        "color": "red"
+      },
+      {
+        "name": "Ai Mi",
+        "color": "orange"
+      },
+      {
+        "name": "Lee Sung-kyung",
+        "color": "green"
+      },
+      {
+        "name": "Kim Young-dae",
+        "color": "default"
+      },
+      {
+        "name": "Li Xirui",
+        "color": "gray",
+        "colorGuessed": true
+      }
+    ]
+  },
+  "rankOrder": [
+    "the-first-frost",
+    "as-beautiful-as-you",
+    "love-in-the-clouds",
+    "pursuit-of-jade",
+    "falling-into-you",
+    "the-prisoner-of-beauty",
+    "you-are-my-glory",
+    "dont-think-of-interrupting-my-studies",
+    "legend-of-the-female-general",
+    "falling-into-your-smile",
+    "when-i-fly-towards-you",
+    "hidden-love",
+    "love-between-fairy-and-devil",
+    "love-the-way-you-are",
+    "legally-romance",
+    "lighter-princess",
+    "nothing-but-you",
+    "why-women-love",
+    "fireworks-of-my-heart",
+    "our-secret",
+    "shting-stars",
+    "my-fated-boy",
+    "thousand-of-years-of-love",
+    "exclusive-fairytale",
+    "amidst-a-snowstorm-of-love",
+    "forever-love",
+    "please-feel-at-ease-mr-ling",
+    "time-and-him-are-just-right",
+    "always-have-always-will",
+    "skate-into-love"
+  ],
+  "dramas": [
+    {
+      "id": "you-are-my-glory",
+      "title": "You are My Glory",
+      "type": "C-Drama",
+      "rating": 9.5,
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Friends to Lovers",
+        "Game",
+        "Healthy",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Dilraba Dilmurat",
+        "Yang Yang"
+      ],
+      "director": "Wang Zhi",
+      "writer": "Gu Man",
+      "releaseDate": "2021-07-26",
+      "totalEpisodes": "32",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/You-Are-My-Glory--2021-?id=2621&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 6,
+      "note": "The Chemistry between Yang and Dilraba is insane",
+      "cover": "images/you-are-my-glory.webp"
+    },
+    {
+      "id": "fireworks-of-my-heart",
+      "title": "Fireworks of My Heart",
+      "type": "C-Drama",
+      "rating": 7.0,
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Disapproving Parent",
+        "Modern",
+        "Novel Adaptation",
+        "Second Chance",
+        "Slow Burn",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Wang Churan",
+        "Yang Yang"
+      ],
+      "director": "Li Mu Ge",
+      "writer": "Jiu Yue Xi",
+      "releaseDate": "2023-07-18",
+      "totalEpisodes": "40",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Fireworks-of-My-Heart?id=7628&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 4,
+      "note": "the character development is just insane",
+      "cover": "images/fireworks-of-my-heart.webp"
+    },
+    {
+      "id": "lighter-princess",
+      "title": "Lighter & Princess",
+      "type": "C-Drama",
+      "rating": 8.0,
+      "genres": [
+        "Business",
+        "Drama",
+        "Romance",
+        "Youth"
+      ],
+      "tags": [
+        "Disapproving Parent",
+        "Enemies to Lovers",
+        "First Love",
+        "Modern",
+        "Novel Adaptation",
+        "Second Chance",
+        "Slow Burn",
+        "University",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Chen Faiyu",
+        "Zhang Jingyi"
+      ],
+      "director": "Liu Chun Chieh, Ma Wei Wei",
+      "writer": "Twentine",
+      "releaseDate": "2022-11-03",
+      "totalEpisodes": "36",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Lighter---Princess?id=5697&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 3,
+      "note": "https://www.reddit.com/r/CDrama/comments/zaduvi/why_you_should_watch_lighter_and_princess_a/?utm_source=share&utm_medium=web3x&utm_name=web3xcss&utm_term=1&utm_content=share_button",
+      "cover": "images/lighter-princess.jpeg"
+    },
+    {
+      "id": "hidden-love",
+      "title": "Hidden Love",
+      "type": "C-Drama",
+      "rating": 8.0,
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance",
+        "Youth"
+      ],
+      "tags": [
+        "Age Gap",
+        "Disapproving Parent",
+        "First Love",
+        "Friends to Lovers",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn",
+        "University"
+      ],
+      "cast": [
+        "Chen Zheyuan",
+        "Zhao Lusi"
+      ],
+      "director": "Alessandro Capone",
+      "writer": "Zhu Yi",
+      "releaseDate": "2023-06-20",
+      "totalEpisodes": "25",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Hidden-Love--2023-?id=6158&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 2,
+      "note": "first crushes huh, 5-year age gap",
+      "cover": "images/hidden-love.jpeg"
+    },
+    {
+      "id": "when-i-fly-towards-you",
+      "title": "When I Fly Towards You",
+      "type": "C-Drama",
+      "rating": 8.0,
+      "genres": [
+        "Comedy",
+        "Coming of Age",
+        "Drama",
+        "Romance",
+        "Youth"
+      ],
+      "tags": [
+        "First Love",
+        "Friends to Lovers",
+        "Healthy",
+        "High School",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn"
+      ],
+      "cast": [
+        "Zhang Miaoyi",
+        "Zhao Yiran"
+      ],
+      "director": "Mao Deshu",
+      "writer": "Zhu Yi",
+      "releaseDate": "2023-06-13",
+      "totalEpisodes": "24",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/When-I-Fly-Towards-You?id=7532&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 1,
+      "note": "Unimaginable lvl of fluff😳😳😳, also secondary cp >>>> main cp",
+      "cover": "images/when-i-fly-towards-you.jpg"
+    },
+    {
+      "id": "thousand-of-years-of-love",
+      "title": "Thousand of Years of Love",
+      "type": "C-Drama",
+      "rating": 5.0,
+      "genres": [
+        "Action",
+        "Drama",
+        "Fantasy",
+        "Romance",
+        "Short",
+        "Xianxia"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "Historical",
+        "Martial Arts",
+        "Novel Adaptation"
+      ],
+      "cast": [
+        "Tu Zhiying",
+        "Yu Xuanchen"
+      ],
+      "director": "Chen Yi",
+      "writer": "Xiao Lu",
+      "releaseDate": "2024-01-24",
+      "totalEpisodes": "22",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Thousands-of-Years-of-Love?id=8620&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 7,
+      "note": "lil short",
+      "cover": "images/thousand-of-years-of-love.avif"
+    },
+    {
+      "id": "time-and-him-are-just-right",
+      "title": "Time and Him are Just Right",
+      "type": "C-Drama",
+      "rating": 4.0,
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance",
+        "Youth"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "High School",
+        "Misunderstandings",
+        "Modern",
+        "Novel Adaptation"
+      ],
+      "cast": [
+        "Jun Tingwu",
+        "Lu Yuxiao"
+      ],
+      "director": "Chen Rong Hui",
+      "writer": "Jiang Mu Tong",
+      "releaseDate": "2022-12-22",
+      "totalEpisodes": "25",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Meeting-You-Is-Luckiest-Thing-to-Me---Time-and-Him-are-Just-Right?id=6757&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 8,
+      "note": "good premise but got generic towards the end",
+      "cover": "images/time-and-him-are-just-right.webp"
+    },
+    {
+      "id": "skate-into-love",
+      "title": "Skate Into Love",
+      "type": "C-Drama",
+      "rating": 2.0,
+      "genres": [
+        "Action",
+        "Comedy",
+        "Drama",
+        "Romance",
+        "Sport"
+      ],
+      "tags": [
+        "Childhood Friends",
+        "Disapproving Parent",
+        "Enemies to Lovers",
+        "High School",
+        "Love Triangle",
+        "Misunderstandings",
+        "Modern",
+        "Novel Adaptation",
+        "University"
+      ],
+      "cast": [
+        "Janice Wu",
+        "Zhang Xincheng"
+      ],
+      "director": "Zhu Ruibin",
+      "writer": "Jiu Xiaoqi",
+      "releaseDate": "2020-03-19",
+      "totalEpisodes": "40",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Skate-Into-Love?id=232&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 5,
+      "note": "good enemies to lovers troupe but misunderstanding galore, do not watch",
+      "cover": "images/skate-into-love.jpg"
+    },
+    {
+      "id": "amidst-a-snowstorm-of-love",
+      "title": "Amidst a Snowstorm of Love",
+      "type": "C-Drama",
+      "rating": 4.5,
+      "genres": [
+        "Drama",
+        "Romance",
+        "Sport"
+      ],
+      "tags": [
+        "Age Gap",
+        "First Love",
+        "Friends to Lovers",
+        "Healthy",
+        "Love Triangle",
+        "Modern",
+        "Novel Adaptation",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Leo Wu",
+        "Zhao Jinmai"
+      ],
+      "director": "Huang Tianren Yu Bo",
+      "writer": "Mo Bao Fei Bao",
+      "releaseDate": "2024-02-02",
+      "totalEpisodes": "30",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Amidst-a-Snowstorm-of-Love?id=8648&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 12,
+      "note": "its missing smth, cant put my finger on it tho, 6-year age gap",
+      "cover": "images/amidst-a-snowstorm-of-love.avif"
+    },
+    {
+      "id": "exclusive-fairytale",
+      "title": "Exclusive Fairytale",
+      "type": "C-Drama",
+      "rating": 5.0,
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Childhood Friends",
+        "Disapproving Parent",
+        "First Love",
+        "Friends to Lovers",
+        "Healthy",
+        "High School",
+        "Love Triangle",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn",
+        "University"
+      ],
+      "cast": [
+        "Wen Junhui",
+        "Zhang Miaoyi"
+      ],
+      "director": "Gong Yushi",
+      "writer": "Ji Yin",
+      "releaseDate": "2023-07-27",
+      "totalEpisodes": "24",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Exclusive-Fairytale?id=7675&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 9,
+      "note": "definition of childhood sweethearts",
+      "cover": "images/exclusive-fairytale.png"
+    },
+    {
+      "id": "falling-into-you",
+      "title": "Falling Into You",
+      "type": "C-Drama",
+      "rating": 9.5,
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance",
+        "Sport"
+      ],
+      "tags": [
+        "Age Gap",
+        "Disapproving Parent",
+        "First Love",
+        "Healthy",
+        "Modern",
+        "Noona",
+        "Novel Adaptation",
+        "University"
+      ],
+      "cast": [
+        "Gina Jin",
+        "Wang Anyu"
+      ],
+      "director": "Choon Hooi Ker, Ching-Fang Lin",
+      "writer": "Pei-Yu Lin",
+      "releaseDate": "2020-09-19",
+      "totalEpisodes": "26",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Falling-Into-You?id=6150&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 11,
+      "note": "Guess I'm into noonas now, 8-year age gap",
+      "cover": "images/falling-into-you.jpeg"
+    },
+    {
+      "id": "the-autumn-ballad",
+      "title": "The Autumn Ballad",
+      "type": "C-Drama",
+      "rating": null,
+      "genres": [],
+      "tags": [
+        "Novel Adaptation"
+      ],
+      "cast": [
+        "Jeremy Tsui",
+        "Qiao Xin"
+      ],
+      "director": "Ding Ying Zhou",
+      "writer": "Yi Ren Kui Kui",
+      "releaseDate": "2022-02-05",
+      "totalEpisodes": "34",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/The-Autumn-Ballad?id=4610&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Not Started",
+      "availableInDramaKey": true,
+      "watchOrder": null,
+      "note": "",
+      "cover": "images/the-autumn-ballad.webp"
+    },
+    {
+      "id": "our-secret",
+      "title": "Our Secret",
+      "type": "C-Drama",
+      "rating": 7.0,
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Friends to Lovers",
+        "Healthy",
+        "High School",
+        "Love Triangle",
+        "Misunderstandings",
+        "Novel Adaptation",
+        "Slow Burn",
+        "University"
+      ],
+      "cast": [
+        "Chen Zheyuan",
+        "Xu Mengjie"
+      ],
+      "director": "Zhang Xiaoan",
+      "writer": "Er Dong Tu Zi",
+      "releaseDate": "2021-08-10",
+      "totalEpisodes": "24",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Our-Secret?id=3368&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 18,
+      "note": "Honestly i enjoyed the misunderstandings",
+      "cover": "images/our-secret.jpg"
+    },
+    {
+      "id": "dont-think-of-interrupting-my-studies",
+      "title": "Don’t Think of Interrupting My Studies",
+      "type": "C-Drama",
+      "rating": 9.0,
+      "genres": [
+        "Comedy",
+        "Coming of Age",
+        "Drama",
+        "Romance",
+        "Youth"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "Healthy",
+        "High School",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn",
+        "Time Travel",
+        "Transmigration"
+      ],
+      "cast": [
+        "Lai Kuanlin",
+        "Landy Li"
+      ],
+      "director": "Chen Fei Hong",
+      "writer": "Yue Liu Guang",
+      "releaseDate": "2021-08-14",
+      "totalEpisodes": "24+3",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Don-t-Disturb-My-Study---Don-t-Think-of-Interrupting-My-Studies?id=1490&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 10,
+      "note": "ironic im watching this right before my +2 boards",
+      "cover": "images/dont-think-of-interrupting-my-studies.avif"
+    },
+    {
+      "id": "always-have-always-will",
+      "title": "Always Have, Always Will",
+      "type": "C-Drama",
+      "rating": 3.0,
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Disapproving Parent",
+        "Enemies to Lovers",
+        "First Love",
+        "Misunderstandings",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn",
+        "University"
+      ],
+      "cast": [
+        "Chen Fantong",
+        "Li Genyang"
+      ],
+      "director": "Han Zeng Guang",
+      "writer": "Zhang Lu, Li Xin Yu",
+      "releaseDate": "2021-01-01",
+      "totalEpisodes": "24",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Always-Have--Always-Will?id=1126&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 14,
+      "note": "runs on misunderstandings, gets boring after a while and ending feels unfinished, ending retcon was shit, do not watch",
+      "cover": "images/always-have-always-will.jpeg"
+    },
+    {
+      "id": "love-between-fairy-and-devil",
+      "title": "Love Between Fairy and Devil",
+      "type": "C-Drama",
+      "rating": 8.0,
+      "genres": [
+        "Action",
+        "Drama",
+        "Fantasy",
+        "Romance",
+        "Xianxia"
+      ],
+      "tags": [
+        "Age Gap",
+        "Enemies to Lovers",
+        "Historical",
+        "Love Triangle",
+        "Martial Arts",
+        "Novel Adaptation",
+        "Slow Burn"
+      ],
+      "cast": [
+        "Dylan Wang",
+        "Esther Yu"
+      ],
+      "director": "Yi Zheng",
+      "writer": "Jiu Lu Fei Xiang",
+      "releaseDate": "2024-08-07",
+      "totalEpisodes": "39",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Love-Between-Fairy-and-Devil?id=5775&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 13,
+      "note": "This is just 🤌🤌🤌",
+      "cover": "images/love-between-fairy-and-devil.webp"
+    },
+    {
+      "id": "legally-romance",
+      "title": "Legally Romance",
+      "type": "C-Drama",
+      "rating": 8.0,
+      "genres": [
+        "Adventure",
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "Healthy",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn",
+        "Time Travel",
+        "Transmigration",
+        "University"
+      ],
+      "cast": [
+        "Huang Zitao",
+        "Song Zuer"
+      ],
+      "director": "Xue Ling",
+      "writer": "Ye Feiran",
+      "releaseDate": "2022-03-10",
+      "totalEpisodes": "33",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Legally-Romance?id=4664&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 20,
+      "note": "Gotta be the most mature uni couple there is",
+      "cover": "images/legally-romance.webp"
+    },
+    {
+      "id": "forever-love",
+      "title": "Forever Love",
+      "type": "C-Drama",
+      "rating": 4.5,
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Disapproving Parent",
+        "Enemies to Lovers",
+        "First Love",
+        "High School",
+        "Love Triangle",
+        "Modern",
+        "Novel Adaptation",
+        "University"
+      ],
+      "cast": [
+        "Wang Anyu",
+        "Xiang Hanzhi"
+      ],
+      "director": "Wen De Guang",
+      "writer": "Su Guang Tong",
+      "releaseDate": "2020-12-27",
+      "totalEpisodes": "28",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Forever-Love?id=1088&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 16,
+      "note": "I forgot abt this one",
+      "cover": "images/forever-love.webp"
+    },
+    {
+      "id": "love-the-way-you-are",
+      "title": "Love The Way You Are",
+      "type": "C-Drama",
+      "rating": 8.0,
+      "genres": [
+        "Business",
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Childhood Friends",
+        "Disapproving Parent",
+        "Friends to Lovers",
+        "Modern",
+        "Noona"
+      ],
+      "cast": [
+        "Angelababy",
+        "Lai Kuanlin"
+      ],
+      "director": "Yu Zhonh Zhong",
+      "writer": "Li Jing Ling, Wu Xiang Ling",
+      "releaseDate": "2022-06-17",
+      "totalEpisodes": "30",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Love-The-Way-You-Are--2022-?id=5162&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 17,
+      "note": "Step bro??, ep 9 has the best scene, you’ll when you see it",
+      "cover": "images/love-the-way-you-are.webp"
+    },
+    {
+      "id": "why-women-love",
+      "title": "Why Women Love",
+      "type": "C-Drama",
+      "rating": 7.5,
+      "genres": [
+        "Business",
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Age Gap",
+        "Disapproving Parent",
+        "First Love",
+        "Healthy",
+        "Love Triangle",
+        "Modern",
+        "Noona",
+        "Novel Adaptation",
+        "Slow Burn",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Gina Jin",
+        "Wang Ziyi"
+      ],
+      "director": "Gao Cong Kai",
+      "writer": "Shui Qianmo",
+      "releaseDate": "2022-02-08",
+      "totalEpisodes": "24",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.co/Drama/Why-Women-Love?id=4606&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 15,
+      "note": "Imagine this kind of romance",
+      "cover": "images/why-women-love.jpeg"
+    },
+    {
+      "id": "the-first-frost",
+      "title": "The First Frost",
+      "type": "C-Drama",
+      "rating": 10.0,
+      "genres": [
+        "Drama",
+        "Family",
+        "Gloomy",
+        "Romance",
+        "Youth"
+      ],
+      "tags": [
+        "First Love",
+        "Friends to Lovers",
+        "Misunderstandings",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn"
+      ],
+      "cast": [
+        "Bai Jingting",
+        "Zhang Ruonan"
+      ],
+      "director": "Chu Yu Ning, Jiang Ruizhi, Jia Hao",
+      "writer": "Zhu Yi",
+      "releaseDate": "2025-02-18",
+      "totalEpisodes": "32",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.ovh/Drama/The-First-Frost?id=8316",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 19,
+      "note": "I thought the hype was from Hidden Love but Absolute peak, MUST WATCH",
+      "cover": "images/the-first-frost.jpg"
+    },
+    {
+      "id": "my-fated-boy",
+      "title": "My Fated Boy",
+      "type": "C-Drama",
+      "rating": 6.0,
+      "genres": [
+        "Business",
+        "Comedy",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Age Gap",
+        "Childhood Friends",
+        "First Love",
+        "Modern",
+        "Noona",
+        "Slow Burn"
+      ],
+      "cast": [
+        "He Yu",
+        "Li Xirui"
+      ],
+      "director": "Sun Cheng Zhi",
+      "writer": "Meng Hu",
+      "releaseDate": "2021-12-01",
+      "totalEpisodes": "29",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.ovh/Drama/My-Fated-Boy?id=2911&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 21,
+      "note": "Noona with childhood sweethearts? ABSOLUTE PEAK, 7 year age gap",
+      "cover": "images/my-fated-boy.jpg"
+    },
+    {
+      "id": "nothing-but-you",
+      "title": "Nothing But You",
+      "type": "C-Drama",
+      "rating": 8.0,
+      "genres": [
+        "Comedy",
+        "Drama",
+        "Romance",
+        "Sport"
+      ],
+      "tags": [
+        "Age Gap",
+        "Disapproving Parent",
+        "Friends to Lovers",
+        "Healthy",
+        "Modern",
+        "Noona",
+        "Slow Burn",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Leo Wu",
+        "Zhou Yutong"
+      ],
+      "director": "Chen Chang",
+      "writer": "Zhang Ying Ji",
+      "releaseDate": "2023-03-27",
+      "totalEpisodes": "38",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.ovh/Drama/Nothing-But-You--2023-?id=7217&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 22,
+      "note": "Good Series, very slow burn, 10 year age gap",
+      "cover": "images/nothing-but-you.jpeg"
+    },
+    {
+      "id": "please-feel-at-ease-mr-ling",
+      "title": "Please Feel At Ease Mr. Ling",
+      "type": "C-Drama",
+      "rating": 4.5,
+      "genres": [
+        "Action",
+        "Business",
+        "Drama",
+        "Family",
+        "Mystery",
+        "Romance"
+      ],
+      "tags": [
+        "Disapproving Parent",
+        "Love Triangle",
+        "Misunderstandings",
+        "Modern",
+        "Novel Adaptation",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Liu Te",
+        "Zhao Lusi"
+      ],
+      "director": "Zhong Qing",
+      "writer": "Chun Feng Yi Du",
+      "releaseDate": "2021-05-20",
+      "totalEpisodes": "24",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.ovh/Drama/Please-Feel-at-Ease-Mr--Ling?id=2402&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 23,
+      "note": "Good start, middle was kinda mid but ending made up for it tho",
+      "cover": "images/please-feel-at-ease-mr-ling.jpeg"
+    },
+    {
+      "id": "falling-into-your-smile",
+      "title": "Falling Into Your Smile",
+      "type": "C-Drama",
+      "rating": 8.5,
+      "genres": [
+        "Drama",
+        "Friendship",
+        "Romance",
+        "Sport",
+        "Thriller"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "Game",
+        "Healthy",
+        "Modern",
+        "Novel Adaptation",
+        "Slow Burn",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Cheng Xiao",
+        "Xu Kai"
+      ],
+      "director": "Qiu Zhongwei",
+      "writer": "Qing Mei",
+      "releaseDate": "2021-06-23",
+      "totalEpisodes": "31",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.ovh/Drama/Falling-Into-Your-Smile?id=773&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": false,
+      "watchOrder": 24,
+      "note": "Really loved the bickering between the MCs",
+      "cover": "images/falling-into-your-smile.jpg"
+    },
+    {
+      "id": "as-beautiful-as-you",
+      "title": "As Beautiful As You",
+      "type": "C-Drama",
+      "rating": 10.0,
+      "genres": [
+        "Business",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "Healthy",
+        "Love Triangle",
+        "Modern",
+        "Slow Burn",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Tan Songyun",
+        "Xu Kai"
+      ],
+      "director": "Chen Chang",
+      "writer": "Qian Qiu",
+      "releaseDate": "2024-07-02",
+      "totalEpisodes": "40+1",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.ovh/Drama/As-Beautiful-As-You?id=7943&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 25,
+      "note": "I honestly couldn’t predict where this was going, broke all cliches, MUST WATCH",
+      "cover": "images/as-beautiful-as-you.jpeg"
+    },
+    {
+      "id": "love-in-the-clouds",
+      "title": "Love in the Clouds",
+      "type": "C-Drama",
+      "rating": 10.0,
+      "genres": [
+        "Action",
+        "Drama",
+        "Emotional",
+        "Romance",
+        "Thriller",
+        "Xianxia"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "Healthy",
+        "Historical",
+        "Martial Arts",
+        "Misunderstandings",
+        "Novel Adaptation",
+        "Slow Burn"
+      ],
+      "cast": [
+        "Hou Minghao",
+        "Lu Yuxiao"
+      ],
+      "director": "Peng Xuejun",
+      "writer": "Bai Lu Cheng Shuang",
+      "releaseDate": "2025-10-08",
+      "totalEpisodes": "36",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.nl/Drama/Love-in-the-Clouds?id=10399&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 26,
+      "note": "This was a real rollercoaster, enjoyed each and every moment of this, while misunderstandings existed that was never a huge plot device nor did drive a huge wedge between anyone 10/10 MUST (RE)WATCH",
+      "cover": "images/love-in-the-clouds.avif"
+    },
+    {
+      "id": "the-prisoner-of-beauty",
+      "title": "The Prisoner of Beauty",
+      "type": "C-Drama",
+      "rating": 9.5,
+      "genres": [
+        "Action",
+        "Drama",
+        "Emotional",
+        "Romance",
+        "Wuxia"
+      ],
+      "tags": [
+        "Disapproving Parent",
+        "Enemies to Lovers",
+        "Historical",
+        "Love Triangle",
+        "Martial Arts",
+        "Misunderstandings",
+        "Novel Adaptation",
+        "Slow Burn"
+      ],
+      "cast": [
+        "Liu Yuning",
+        "Song Zuer"
+      ],
+      "director": "Deng Ke, Gao Congkai, Wang Yiding",
+      "writer": "Penglai Ke",
+      "releaseDate": "2025-05-13",
+      "totalEpisodes": "36",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.nl/Drama/The-Prisoner-of-Beauty?id=8433&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 27,
+      "note": "Actual peak enemies to lovers, tho the ending was meh",
+      "cover": "images/the-prisoner-of-beauty.jpg"
+    },
+    {
+      "id": "legend-of-the-female-general",
+      "title": "Legend of the Female General",
+      "type": "C-Drama",
+      "rating": 8.5,
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama",
+        "Emotional",
+        "Romance",
+        "Wuxia"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "Healthy",
+        "Historical",
+        "Love Triangle",
+        "Martial Arts",
+        "Novel Adaptation",
+        "Slow Burn"
+      ],
+      "cast": [
+        "Cheng Lei",
+        "Zhou Ye"
+      ],
+      "director": "Jeffrey Chiang",
+      "writer": "Chang Ye, Feng Shu Wen",
+      "releaseDate": "2025-08-25",
+      "totalEpisodes": "36",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.is/Drama/Legend-of-The-Female-General?id=8805&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 28,
+      "note": "NGL Really loved this series but they stretched it longer than needed, should have ended it mid ep 25",
+      "cover": "images/legend-of-the-female-general.avif"
+    },
+    {
+      "id": "pursuit-of-jade",
+      "title": "Pursuit of Jade",
+      "type": "C-Drama",
+      "rating": 10.0,
+      "genres": [
+        "Action",
+        "Adventure",
+        "Drama",
+        "Emotional",
+        "Family",
+        "Friendship",
+        "Romance",
+        "Wuxia"
+      ],
+      "tags": [
+        "First Love",
+        "Friends to Lovers",
+        "Healthy",
+        "Historical",
+        "Martial Arts",
+        "Novel Adaptation",
+        "Slow Burn"
+      ],
+      "cast": [
+        "Tian Xiwei",
+        "Zhang Linghe"
+      ],
+      "director": "Zeng Qingjie",
+      "writer": "Zuo Yue, Jin Zi, Zeng Zhen",
+      "releaseDate": "2026-03-06",
+      "totalEpisodes": "41",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.is/Drama/Pursuit-of-Jade---Chasing-Jade?id=10104&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 30,
+      "note": "Nothing less than a 10, amazing story, great character and the snow 🤌🤌🤌 POSSIBLY THE BEST HISTORICAL CDRAMA OF ALL TIME, MUST WATCH)",
+      "cover": "images/pursuit-of-jade.jpg"
+    },
+    {
+      "id": "blossoms-of-power",
+      "title": "Blossoms of Power",
+      "type": "C-Drama",
+      "rating": null,
+      "genres": [],
+      "tags": [
+        "Novel Adaptation"
+      ],
+      "cast": [
+        "He Yu",
+        "Meng Ziyi"
+      ],
+      "director": "Zhong Qing, Guo Feng",
+      "writer": "Jin Huang",
+      "releaseDate": "2026-07-09",
+      "totalEpisodes": "36",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.is/Drama/Blossoms-of-Power?id=10633&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Not Started",
+      "availableInDramaKey": true,
+      "watchOrder": null,
+      "note": "",
+      "cover": "images/blossoms-of-power.jpg"
+    },
+    {
+      "id": "key-to-the-phoenix-heart",
+      "title": "Key to the Phoenix Heart",
+      "type": "C-Drama",
+      "rating": null,
+      "genres": [],
+      "tags": [],
+      "cast": [
+        "Ai Mi",
+        "Hou Minghao"
+      ],
+      "director": "Gao Yijun, Qian Jingwu",
+      "writer": "Wu Mengzhang, Yan Zhao",
+      "releaseDate": "2026-07-11",
+      "totalEpisodes": "28",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.is/Drama/Key-to-the-Phoenix-Heart?id=12260&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Not Started",
+      "availableInDramaKey": true,
+      "watchOrder": null,
+      "note": "",
+      "cover": "images/key-to-the-phoenix-heart.jpg"
+    },
+    {
+      "id": "shting-stars",
+      "title": "Sh✯✯ting Stars",
+      "type": "K-Drama",
+      "rating": 7.0,
+      "genres": [
+        "Business",
+        "Drama",
+        "Romance"
+      ],
+      "tags": [
+        "Enemies to Lovers",
+        "Healthy",
+        "Love Triangle",
+        "Misunderstandings",
+        "Modern",
+        "Slow Burn",
+        "Workplace Romance"
+      ],
+      "cast": [
+        "Kim Young-dae",
+        "Lee Sung-kyung"
+      ],
+      "director": "Lee Soo-hyun",
+      "writer": "Choi Young-woo",
+      "releaseDate": "2022-04-22",
+      "totalEpisodes": "16",
+      "whereToWatch": [
+        "KissKH"
+      ],
+      "clickToWatch": "https://kisskh.is/Drama/Sh--ting-Stars---Shooting-Stars?id=4751&q=true",
+      "releaseStatus": "Finished Aired",
+      "watchStatus": "Finished",
+      "availableInDramaKey": true,
+      "watchOrder": 29,
+      "note": "uhh not bad for a first time kdrama ig?? but it deffo doesnt have the cdrama flair",
+      "cover": "images/shting-stars.jpg"
+    }
+  ]
+}

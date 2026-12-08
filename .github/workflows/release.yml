@@ -1,0 +1,140 @@
+name: Release Desktop App
+
+# Builds signed Tauri desktop installers and publishes GitHub Releases + the updater feed
+# (`releases/download/updater/latest.json`) following the wisp-launcher release pattern.
+#
+# Required GitHub repository setup for self-updating builds:
+#   Variable: DRAMA_UPDATER_PUBKEY  (public key from `npx tauri signer generate`)
+#   Secret:   TAURI_SIGNING_PRIVATE_KEY (and optional TAURI_SIGNING_PRIVATE_KEY_PASSWORD)
+#
+# Push a tag like `v0.1.1` (or run manually via workflow_dispatch) to build.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      builds:
+        description: 'Builds to run (space-separated, blank for all): windows-x64 macos-arm64 macos-x64 linux-x64'
+        required: false
+        default: 'windows-x64'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - name: Pick builds
+        id: pick
+        shell: bash
+        env:
+          ONLY: ${{ github.event.inputs.builds }}
+        run: |
+          all='[
+            {"name": "windows-x64", "os": "windows-latest", "target": "x86_64-pc-windows-msvc", "args": "--target x86_64-pc-windows-msvc"},
+            {"name": "macos-arm64", "os": "macos-latest", "target": "aarch64-apple-darwin", "args": "--target aarch64-apple-darwin"},
+            {"name": "macos-x64", "os": "macos-latest", "target": "x86_64-apple-darwin", "args": "--target x86_64-apple-darwin"},
+            {"name": "linux-x64", "os": "ubuntu-22.04", "target": "x86_64-unknown-linux-gnu", "args": "--target x86_64-unknown-linux-gnu"}
+          ]'
+          picked=$(jq -c --arg only "$ONLY" '[.[] | . as $build | select($only == "" or ($only | split(" ") | any(. == $build.name)))]' <<< "$all")
+          if [ "$picked" = "[]" ]; then
+            echo "Unknown build target in: $ONLY" >&2
+            exit 1
+          fi
+          echo "matrix={\"include\":$picked}" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux packages
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential curl wget file libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: ${{ matrix.target }}
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Write updater configuration
+        if: vars.DRAMA_UPDATER_PUBKEY != ''
+        shell: bash
+        env:
+          PUBKEY: ${{ vars.DRAMA_UPDATER_PUBKEY }}
+          CUSTOM_URL: ${{ vars.DRAMA_UPDATES_URL }}
+        run: |
+          PUBKEY=$(printf '%s' "$PUBKEY" | tr -d '[:space:]')
+          URL=$(printf '%s' "$CUSTOM_URL" | tr -d '[:space:]')
+          if [ -z "$URL" ]; then
+            URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/updater/latest.json"
+          fi
+          printf '{"bundle":{"createUpdaterArtifacts":true},"plugins":{"updater":{"pubkey":"%s","endpoints":["%s"]}}}' "$PUBKEY" "$URL" > src-tauri/tauri.updates.conf.json
+
+      - name: Build Tauri app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_OWNER_EMAIL: ${{ vars.VITE_OWNER_EMAIL }}
+        with:
+          args: ${{ matrix.args }}${{ vars.DRAMA_UPDATER_PUBKEY != '' && ' --config src-tauri/tauri.updates.conf.json' || '' }}
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          releaseName: ${{ github.ref_type == 'tag' && format('Drama Ranking {0}', github.ref_name) || '' }}
+          releaseDraft: true
+          prerelease: true
+          includeUpdaterJson: ${{ vars.DRAMA_UPDATER_PUBKEY != '' }}
+
+  publish:
+    name: Publish release & updater feed
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
+
+      - name: Publish updater latest.json
+        if: vars.DRAMA_UPDATER_PUBKEY != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --pattern latest.json --dir updater
+          if ! gh release view updater --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --title "Drama Ranking updates" \
+              --notes "Auto-update feed for installed Drama Ranking desktop builds."
+          fi
+          gh release upload updater updater/latest.json --repo "$GITHUB_REPOSITORY" --clobber
