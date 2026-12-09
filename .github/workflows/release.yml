@@ -113,7 +113,7 @@ jobs:
           tagName: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           releaseName: ${{ github.ref_type == 'tag' && format('Drama Ranking {0}', github.ref_name) || '' }}
           releaseDraft: true
-          prerelease: true
+          prerelease: false
           includeUpdaterJson: ${{ vars.DRAMA_UPDATER_PUBKEY != '' }}
 
   publish:
