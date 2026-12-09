@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   ArrowUp,
   ArrowUpDown,
+  Compass,
   Copy,
   Eye,
   Filter,
@@ -345,6 +346,20 @@ export function ViewToolbar({
               ) : null}
             </div>
           ) : null}
+
+          <span style={{ color: 'var(--divider-strong)' }} className="select-none text-xs">
+            |
+          </span>
+
+          <Link
+            to="/journey"
+            style={{ color: 'var(--accent)' }}
+            className="inline-flex items-center gap-1.5 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition hover:opacity-80 sm:text-[13px]"
+            title="Switch to 2.5D Journey View"
+          >
+            <Compass className="h-3.5 w-3.5" />
+            <span>Journey</span>
+          </Link>
         </div>
 
         {/* Right Controls: Theme + Search + Filter/Sort/Group + Owner-only Tools */}

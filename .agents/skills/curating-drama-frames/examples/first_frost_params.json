@@ -1,0 +1,25 @@
+{
+  "name": "the-first-frost-baseline",
+  "skip_start_sec": 125,
+  "skip_end_sec": 135,
+  "step_sec": 16,
+  "max_per_episode": 3,
+  "min_hash_distance": 12,
+  "min_mean_luma": 18,
+  "max_mean_luma": 225,
+  "subtitle_band": [0.78, 0.96],
+  "subtitle_hard_reject_score": 0.25,
+  "prefer_shot_mode": "establishing_or_duo",
+  "target_hue_deg": 205,
+  "weights": {
+    "sharpness": 1.3,
+    "clean_frame": 1.0,
+    "lighting": 1.5,
+    "color_harmony": 1.6,
+    "subtitle_cleanliness": 2.1,
+    "negative_space": 1.3,
+    "pose_calm": 1.2,
+    "shot_scale": 1.3,
+    "depth_separation": 1.4
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "first_frost_moody_winter_preset",
+  "skip_start_sec": 135,
+  "skip_end_sec": 210,
+  "step_sec": 14,
+  "max_per_episode": 3,
+  "min_hash_distance": 14,
+  "min_mean_luma": 18,
+  "max_mean_luma": 105,
+  "subtitle_band": [
+    0.78,
+    0.96
+  ],
+  "subtitle_hard_reject_score": 0.3,
+  "prefer_shot_mode": "establishing_or_duo",
+  "target_hue_deg": 205,
+  "weights": {
+    "sharpness": 0.8,
+    "clean_frame": 0.35,
+    "lighting": 1.85,
+    "color_harmony": 2.1,
+    "subtitle_cleanliness": 1.8,
+    "negative_space": 1.7,
+    "pose_calm": 1.7,
+    "shot_scale": 1.4,
+    "depth_separation": 1.8
+  }
+}

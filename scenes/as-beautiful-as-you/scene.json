@@ -1,0 +1,56 @@
+{
+  "scene": {
+    "mood": ["poised", "golden", "modern"],
+    "palette": ["#16333a", "#b86f49", "#f7ca86"],
+    "particles": "fireflies",
+    "particleIntensity": 0.78,
+    "overlay": {
+      "color": "#d68a4d",
+      "opacity": 0.14,
+      "blendMode": "soft-light"
+    },
+    "music": {
+      "title": "Skyline Dusk Theme",
+      "artist": "Ambient Golden Score",
+      "ambientChord": [220.0, 277.18, 329.63, 415.3]
+    },
+    "lyrics": "./lyrics/as-beautiful-as-you.lrc",
+    "entrance": {
+      "effect": "golden-bloom",
+      "bridge": "gold"
+    },
+    "exit": {
+      "effect": "golden-bloom",
+      "bridge": "gold"
+    },
+    "frames": [
+      {
+        "caption": "Across the glass terrace at sunset",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 55% 48%, rgba(247,202,134,0.2), transparent 58%)",
+        "vanishingPoint": { "x": 55, "y": 52 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 27, "y": 24, "z": 0.6, "rotateY": 10, "surface": "glass" },
+          "genres": { "x": 24, "y": 62, "z": 0.94, "rotateY": 12, "surface": "glass" },
+          "tags": { "x": 75, "y": 61, "z": 0.9, "rotateY": -12, "surface": "glass" },
+          "note": { "x": 50, "y": 76, "z": 1.05, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["rank", "title", "genres", "tags", "note"]
+      },
+      {
+        "caption": "Side by side above the city lights",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 50% 52%, rgba(247,202,134,0.26), transparent 62%)",
+        "vanishingPoint": { "x": 55, "y": 52 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 27, "y": 24, "z": 0.6, "rotateY": 10, "surface": "glass" },
+          "cast": { "x": 74, "y": 58, "z": 0.9, "rotateY": -11, "surface": "glass" },
+          "note": { "x": 50, "y": 76, "z": 1.05, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["title", "cast", "note"]
+      }
+    ]
+  }
+}

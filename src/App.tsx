@@ -5,6 +5,7 @@ import { AuthProvider } from './hooks/useAuth';
 import { DramaStoreProvider } from './hooks/useDramaStore';
 import { DramaDetailPage } from './pages/DramaDetailPage';
 import { HomePage } from './pages/HomePage';
+import { JourneyPage } from './pages/JourneyPage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -51,6 +52,7 @@ export function App() {
           <UpdatePromptModal />
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/journey" element={<JourneyPage />} />
             <Route path="/drama/:id" element={<DramaDetailPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/settings" element={<SettingsPage />} />

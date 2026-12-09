@@ -1,0 +1,59 @@
+{
+  "scene": {
+    "mood": ["quiet", "bittersweet", "luminous"],
+    "palette": ["#132a3d", "#254b6e", "#efc37d"],
+    "particles": "snow",
+    "particleIntensity": 0.72,
+    "overlay": {
+      "color": "#16334a",
+      "opacity": 0.14,
+      "blendMode": "soft-light"
+    },
+    "music": {
+      "title": "像晴天像雨天 (Like a Sunny Day, Like a Rainy Day)",
+      "artist": "Silence Wang (汪苏泷)",
+      "youtubeId": "mghMddhSOdY",
+      "ambientChord": [196.0, 246.94, 293.66, 369.99]
+    },
+    "lyrics": "./lyrics/the-first-frost.lrc",
+    "entrance": {
+      "effect": "mist-part",
+      "bridge": "mist"
+    },
+    "exit": {
+      "effect": "mist-part",
+      "bridge": "mist"
+    },
+    "frames": [
+      {
+        "caption": "Eye contact across the noodle bowls",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 50% 54%, rgba(239,195,125,0.14), transparent 56%)",
+        "vanishingPoint": { "x": 49, "y": 44 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 18, "y": 19, "z": 0.62, "rotateY": 12, "surface": "glass" },
+          "genres": { "x": 18, "y": 69, "z": 0.92, "rotateY": 13, "surface": "glass" },
+          "tags": { "x": 74, "y": 69, "z": 0.88, "rotateY": -11, "surface": "glass" },
+          "note": { "x": 49, "y": 76, "z": 1.04, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["rank", "title", "genres", "tags", "note"]
+      },
+      {
+        "caption": "High school glances across Beiyu Nostalgic Noodles",
+        "backdrop": "./frame2.jpg",
+        "midgroundTint": "radial-gradient(circle at 50% 54%, rgba(239,195,125,0.18), transparent 58%)",
+        "vanishingPoint": { "x": 49, "y": 44 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 18, "y": 19, "z": 0.62, "rotateY": 12, "surface": "glass" },
+          "cast": { "x": 49, "y": 16, "z": 0.68, "rotateX": 4, "surface": "glass" },
+          "genres": { "x": 18, "y": 69, "z": 0.92, "rotateY": 13, "surface": "glass" },
+          "tags": { "x": 74, "y": 69, "z": 0.88, "rotateY": -11, "surface": "glass" },
+          "note": { "x": 49, "y": 76, "z": 1.04, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["title", "genres", "tags", "cast", "note"]
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "first_frost_env_duo_preset",
+  "skip_start_sec": 120,
+  "skip_end_sec": 200,
+  "step_sec": 13,
+  "max_per_episode": 3,
+  "min_hash_distance": 12,
+  "min_mean_luma": 22,
+  "max_mean_luma": 165,
+  "subtitle_band": [
+    0.78,
+    0.96
+  ],
+  "subtitle_hard_reject_score": 0.3,
+  "prefer_shot_mode": "environmental_duo",
+  "target_hue_deg": null,
+  "weights": {
+    "sharpness": 1.5,
+    "clean_frame": 0.6,
+    "lighting": 1.6,
+    "color_harmony": 1.6,
+    "subtitle_cleanliness": 1.7,
+    "negative_space": 1.3,
+    "pose_calm": 1.6,
+    "shot_scale": 2.8,
+    "depth_separation": 0.2
+  }
+}

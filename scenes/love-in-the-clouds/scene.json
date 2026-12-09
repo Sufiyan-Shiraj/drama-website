@@ -1,0 +1,59 @@
+{
+  "scene": {
+    "mood": ["ethereal", "fierce", "devoted"],
+    "palette": ["#0d2428", "#2d6e73", "#c93b3b"],
+    "particles": "fireflies",
+    "particleIntensity": 0.65,
+    "overlay": {
+      "color": "#0d2428",
+      "opacity": 0.12,
+      "blendMode": "soft-light"
+    },
+    "music": {
+      "title": "爱入青云 (Love in the Clouds)",
+      "artist": "Huang Xiaoyun (黄霄雲)",
+      "youtubeId": "5pBX9zHpFdU",
+      "ambientChord": [164.81, 207.65, 246.94, 329.63]
+    },
+    "lyrics": "./lyrics/love-in-the-clouds.lrc",
+    "entrance": {
+      "effect": "mist-part",
+      "bridge": "mist"
+    },
+    "exit": {
+      "effect": "mist-part",
+      "bridge": "mist"
+    },
+    "frames": [
+      {
+        "caption": "Conjuring azure qi beside the grotto phoenixes",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 46% 42%, rgba(45,110,115,0.16), transparent 58%)",
+        "vanishingPoint": { "x": 50, "y": 46 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 15, "y": 21, "z": 0.62, "rotateY": 12, "surface": "mist" },
+          "genres": { "x": 16, "y": 67, "z": 0.9, "rotateY": 12, "surface": "stone" },
+          "tags": { "x": 75, "y": 67, "z": 0.88, "rotateY": -11, "surface": "stone" },
+          "note": { "x": 49, "y": 75, "z": 1.04, "rotateX": 4, "surface": "stone" }
+        },
+        "dataShown": ["rank", "title", "genres", "tags", "note"]
+      },
+      {
+        "caption": "Standing beneath crimson bridal silks in the courtyard",
+        "backdrop": "./frame2.jpg",
+        "midgroundTint": "radial-gradient(circle at 49% 46%, rgba(201,59,59,0.14), transparent 58%)",
+        "vanishingPoint": { "x": 49, "y": 46 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 14, "y": 21, "z": 0.62, "rotateY": 12, "surface": "wood" },
+          "cast": { "x": 49, "y": 30, "z": 0.68, "rotateX": 4, "surface": "wood" },
+          "genres": { "x": 16, "y": 69, "z": 0.92, "rotateY": 12, "surface": "wood" },
+          "tags": { "x": 75, "y": 68, "z": 0.88, "rotateY": -11, "surface": "wood" },
+          "note": { "x": 49, "y": 75, "z": 1.04, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["title", "genres", "tags", "cast", "note"]
+      }
+    ]
+  }
+}

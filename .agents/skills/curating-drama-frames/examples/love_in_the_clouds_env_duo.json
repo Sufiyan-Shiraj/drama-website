@@ -1,0 +1,28 @@
+{
+  "name": "love_in_the_clouds_env_duo",
+  "skip_start_sec": 135,
+  "skip_end_sec": 195,
+  "step_sec": 16,
+  "max_per_episode": 2,
+  "min_hash_distance": 12,
+  "min_mean_luma": 24,
+  "max_mean_luma": 166,
+  "subtitle_band": [
+    0.72,
+    0.87
+  ],
+  "subtitle_hard_reject_score": 0.96,
+  "prefer_shot_mode": "environmental_duo",
+  "target_hue_deg": 185,
+  "weights": {
+    "sharpness": 1.4,
+    "clean_frame": 0.6,
+    "lighting": 1.8,
+    "color_harmony": 1.9,
+    "subtitle_cleanliness": 2.6,
+    "negative_space": 1.4,
+    "pose_calm": 1.7,
+    "shot_scale": 3.0,
+    "depth_separation": 0.25
+  }
+}

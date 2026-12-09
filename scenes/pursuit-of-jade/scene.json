@@ -1,0 +1,59 @@
+{
+  "scene": {
+    "mood": ["epic", "poetic", "wintry"],
+    "palette": ["#1c2d40", "#dbe8f4", "#d95a45"],
+    "particles": "snow",
+    "particleIntensity": 0.72,
+    "overlay": {
+      "color": "#1c2d40",
+      "opacity": 0.12,
+      "blendMode": "soft-light"
+    },
+    "music": {
+      "title": "我对缘分小心翼翼 (Careful with Fate)",
+      "artist": "JJ Lin (林俊杰)",
+      "youtubeId": "ohlFx4tNGPY",
+      "ambientChord": [174.61, 220.0, 261.63, 349.23]
+    },
+    "lyrics": "./lyrics/pursuit-of-jade.lrc",
+    "entrance": {
+      "effect": "blizzard-whiteout",
+      "bridge": "white"
+    },
+    "exit": {
+      "effect": "snow-burial",
+      "bridge": "white"
+    },
+    "frames": [
+      {
+        "caption": "Riding through the fortress gates side by side",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 50% 46%, rgba(219,232,244,0.14), transparent 56%)",
+        "vanishingPoint": { "x": 50, "y": 46 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 49, "y": 27, "z": 0.62, "rotateX": 4, "surface": "stone" },
+          "genres": { "x": 21, "y": 67, "z": 0.92, "rotateY": 11, "surface": "mist" },
+          "tags": { "x": 75, "y": 67, "z": 0.9, "rotateY": -11, "surface": "mist" },
+          "note": { "x": 49, "y": 72, "z": 1.04, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["rank", "title", "genres", "tags", "note"]
+      },
+      {
+        "caption": "Standing quietly beneath snow-draped eaves",
+        "backdrop": "./frame2.jpg",
+        "midgroundTint": "radial-gradient(circle at 38% 54%, rgba(217,90,69,0.14), transparent 58%)",
+        "vanishingPoint": { "x": 42, "y": 48 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 22, "y": 51, "z": 0.68, "rotateY": 12, "surface": "wood" },
+          "cast": { "x": 22, "y": 38, "z": 0.62, "rotateY": 10, "surface": "wood" },
+          "genres": { "x": 22, "y": 66, "z": 0.92, "rotateY": 12, "surface": "wood" },
+          "tags": { "x": 74, "y": 69, "z": 0.88, "rotateY": -11, "surface": "mist" },
+          "note": { "x": 49, "y": 74, "z": 1.04, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["title", "genres", "tags", "cast", "note"]
+      }
+    ]
+  }
+}

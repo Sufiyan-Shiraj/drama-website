@@ -1,0 +1,28 @@
+{
+  "name": "pursuit_of_jade_env_duo",
+  "skip_start_sec": 120,
+  "skip_end_sec": 195,
+  "step_sec": 8,
+  "max_per_episode": 3,
+  "min_hash_distance": 12,
+  "min_mean_luma": 24,
+  "max_mean_luma": 165,
+  "subtitle_band": [
+    0.76,
+    0.96
+  ],
+  "subtitle_hard_reject_score": 0.92,
+  "prefer_shot_mode": "environmental_duo",
+  "target_hue_deg": 205,
+  "weights": {
+    "sharpness": 1.4,
+    "clean_frame": 0.6,
+    "lighting": 1.75,
+    "color_harmony": 1.95,
+    "subtitle_cleanliness": 2.4,
+    "negative_space": 1.4,
+    "pose_calm": 1.7,
+    "shot_scale": 3.0,
+    "depth_separation": 0.25
+  }
+}

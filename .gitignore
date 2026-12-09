@@ -9,3 +9,7 @@ tsconfig.tsbuildinfo
 src-tauri/target/
 src-tauri/gen/schemas/
 src-tauri/tauri.updates.conf.json
+curation-archive/
+__pycache__/
+*.pyc
+~/

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ImagePlus, Link as LinkIcon, LogIn, LogOut, MoveVertical, Settings } from 'lucide-react';
+import { Compass, ImagePlus, Link as LinkIcon, LogIn, LogOut, MoveVertical, Settings } from 'lucide-react';
 import { uploadBannerImage } from '../lib/media';
 import type { BannerSetting } from '../lib/types';
 import { isTauriRuntime, platform } from '../platform';
@@ -162,65 +162,79 @@ export function HeroBanner({
             </div>
           </div>
 
-          {isOwner && ownerEmail ? (
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <span
-                style={{ color: 'var(--badge-ok-text)' }}
-                className="font-mono-num font-medium"
-              >
-                Owner: {ownerEmail}
-              </span>
-              <Link
-                to="/settings"
-                style={{
-                  color: 'var(--text-primary)',
-                  borderColor: 'var(--divider-strong)',
-                }}
-                className="inline-flex items-center gap-1 border-b pb-0.5 hover:opacity-80"
-              >
-                <Settings className="h-3.5 w-3.5" />
-                Settings
-              </Link>
-              <button
-                type="button"
-                onClick={onSignOut}
-                style={{
-                  color: 'var(--text-primary)',
-                  borderColor: 'var(--divider-strong)',
-                }}
-                className="inline-flex items-center gap-1 border-b pb-0.5 hover:opacity-80"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign out
-              </button>
-            </div>
-          ) : isTauriRuntime() ? (
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <Link
-                to="/login"
-                style={{
-                  borderColor: 'var(--divider-strong)',
-                  backgroundColor: 'var(--surface-hover)',
-                  color: 'var(--text-primary)',
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium hover:opacity-85"
-              >
-                <LogIn style={{ color: 'var(--accent)' }} className="h-3.5 w-3.5" />
-                Sign in
-              </Link>
-              <Link
-                to="/settings"
-                style={{
-                  borderColor: 'var(--divider-strong)',
-                  color: 'var(--text-secondary)',
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium hover:opacity-85"
-              >
-                <Settings className="h-3.5 w-3.5" />
-                Settings
-              </Link>
-            </div>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/journey"
+              style={{
+                backgroundColor: 'var(--accent)',
+                color: 'var(--accent-contrast)',
+              }}
+              className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold shadow-sm transition hover:scale-[1.02] hover:opacity-90"
+            >
+              <Compass className="h-3.5 w-3.5" />
+              <span>Start Journey</span>
+            </Link>
+
+            {isOwner && ownerEmail ? (
+              <div className="flex flex-wrap items-center gap-3 text-xs">
+                <span
+                  style={{ color: 'var(--badge-ok-text)' }}
+                  className="font-mono-num font-medium"
+                >
+                  Owner: {ownerEmail}
+                </span>
+                <Link
+                  to="/settings"
+                  style={{
+                    color: 'var(--text-primary)',
+                    borderColor: 'var(--divider-strong)',
+                  }}
+                  className="inline-flex items-center gap-1 border-b pb-0.5 hover:opacity-80"
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                  Settings
+                </Link>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  style={{
+                    color: 'var(--text-primary)',
+                    borderColor: 'var(--divider-strong)',
+                  }}
+                  className="inline-flex items-center gap-1 border-b pb-0.5 hover:opacity-80"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </button>
+              </div>
+            ) : isTauriRuntime() ? (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Link
+                  to="/login"
+                  style={{
+                    borderColor: 'var(--divider-strong)',
+                    backgroundColor: 'var(--surface-hover)',
+                    color: 'var(--text-primary)',
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium hover:opacity-85"
+                >
+                  <LogIn style={{ color: 'var(--accent)' }} className="h-3.5 w-3.5" />
+                  Sign in
+                </Link>
+                <Link
+                  to="/settings"
+                  style={{
+                    borderColor: 'var(--divider-strong)',
+                    color: 'var(--text-secondary)',
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium hover:opacity-85"
+                >
+                  <Settings className="h-3.5 w-3.5" />
+                  Settings
+                </Link>
+              </div>
+            ) : null}
+          </div>
         </div>
       </div>
 
