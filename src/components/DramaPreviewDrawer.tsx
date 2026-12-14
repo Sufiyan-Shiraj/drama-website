@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Maximize2, X } from 'lucide-react';
 import type { Drama, DramaOption, PropertyDef } from '../lib/types';
 import { DramaDetailContent } from './DramaDetailContent';
+import { OwnerModeSwitch } from './OwnerModeSwitch';
 
 interface DramaPreviewDrawerProps {
   drama: Drama | null;
@@ -10,6 +11,9 @@ interface DramaPreviewDrawerProps {
   optionsMap: Map<string, DramaOption>;
   optionsByProperty: Map<string, DramaOption[]>;
   isOwner: boolean;
+  canEdit: boolean;
+  editorialMode: boolean;
+  onToggleEditorialMode: (editorial: boolean) => void;
   onUpdateDrama: (dramaId: string, patch: Partial<Drama>) => Promise<void>;
   onDeleteDrama: (dramaId: string) => Promise<void>;
   onCreateOption: (property: string, name: string) => Promise<DramaOption>;
@@ -25,6 +29,9 @@ export function DramaPreviewDrawer({
   optionsMap,
   optionsByProperty,
   isOwner,
+  canEdit,
+  editorialMode,
+  onToggleEditorialMode,
   onUpdateDrama,
   onDeleteDrama,
   onCreateOption,
@@ -58,22 +65,31 @@ export function DramaPreviewDrawer({
             borderColor: 'var(--divider)',
             paddingTop: 'calc(var(--safe-top) + 0.625rem)',
           }}
-          className="sticky top-0 z-20 flex items-center justify-between border-b px-4 pb-2.5 sm:pt-2.5"
+          className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b px-4 pb-2.5 sm:pt-2.5"
         >
-          <Link
-            to={`/drama/${drama.id}`}
-            style={{ color: 'var(--text-secondary)' }}
-            className="inline-flex min-h-[34px] items-center gap-1.5 text-xs font-medium hover:opacity-80"
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-            <span>Open as full page</span>
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to={`/drama/${drama.id}`}
+              style={{ color: 'var(--text-secondary)' }}
+              className="hidden items-center gap-1.5 text-xs font-medium hover:opacity-80 md:inline-flex"
+            >
+              <Maximize2 className="h-3.5 w-3.5" />
+              <span>Open as full page</span>
+            </Link>
+            {isOwner ? (
+              <OwnerModeSwitch
+                editorialMode={editorialMode}
+                onChange={onToggleEditorialMode}
+                compact
+              />
+            ) : null}
+          </div>
 
           <button
             type="button"
             onClick={onClose}
             style={{ color: 'var(--text-primary)' }}
-            className="rounded-lg p-2 hover:opacity-75 sm:p-1"
+            className="ml-auto rounded-lg p-2 hover:opacity-75 sm:p-1"
             aria-label="Close panel"
           >
             <X className="h-4 w-4" />
@@ -86,7 +102,7 @@ export function DramaPreviewDrawer({
           properties={properties}
           optionsMap={optionsMap}
           optionsByProperty={optionsByProperty}
-          isOwner={isOwner}
+          isOwner={canEdit}
           onUpdateDrama={onUpdateDrama}
           onDeleteDrama={onDeleteDrama}
           onCreateOption={onCreateOption}

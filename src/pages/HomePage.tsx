@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AddPropertyModal } from '../components/AddPropertyModal';
 import { DataTransferModal } from '../components/DataTransferModal';
 import { DramaPreviewDrawer } from '../components/DramaPreviewDrawer';
@@ -20,7 +21,8 @@ import {
 import { getAndroidBridge } from '../platform/tauri';
 
 export function HomePage() {
-  const { isOwner, user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const { isOwner, canEdit, editorialMode, setEditorialMode, user, signOut } = useAuth();
   const {
     dramas,
     options,
@@ -96,6 +98,26 @@ export function HomePage() {
     };
   }, [palette, toolbarPinned]);
 
+  useEffect(() => {
+    function onCloseOverlay(e: Event) {
+      if (manageOptionsProp) {
+        e.preventDefault();
+        setManageOptionsProp(null);
+      } else if (addPropertyOpen) {
+        e.preventDefault();
+        setAddPropertyOpen(false);
+      } else if (dataModalOpen) {
+        e.preventDefault();
+        setDataModalOpen(false);
+      } else if (selectedDramaId) {
+        e.preventDefault();
+        setSelectedDramaId(null);
+      }
+    }
+    window.addEventListener('drama-close-overlay', onCloseOverlay);
+    return () => window.removeEventListener('drama-close-overlay', onCloseOverlay);
+  }, [manageOptionsProp, addPropertyOpen, dataModalOpen, selectedDramaId]);
+
   const activeView = useMemo(
     () =>
       views.find((v) => v.id === selectedViewId) ||
@@ -131,17 +153,26 @@ export function HomePage() {
   );
 
   const canDragRank =
+    canEdit &&
     activeView?.layout === 'gallery' &&
     !searchQuery.trim() &&
     countActiveFilterRules(activeView.config?.filters) === 0 &&
     (!activeView.config?.sorts?.length ||
       activeView.config.sorts[0]?.property === 'rank_position');
 
+  function handleSelectDrama(drama: Drama) {
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      navigate(`/drama/${drama.id}`);
+    } else {
+      setSelectedDramaId(drama.id);
+    }
+  }
+
   async function handleUpdateConfig(patch: Partial<ViewConfig>) {
     if (!activeView) return;
     setActionError(null);
     try {
-      await updateViewConfig(activeView.id, patch, isOwner);
+      await updateViewConfig(activeView.id, patch, canEdit);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to save view settings');
     }
@@ -151,7 +182,11 @@ export function HomePage() {
     setActionError(null);
     try {
       const created = await createDrama('Untitled Drama');
-      setSelectedDramaId(created.id);
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        navigate(`/drama/${created.id}`);
+      } else {
+        setSelectedDramaId(created.id);
+      }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Failed to create drama');
     }
@@ -188,6 +223,9 @@ export function HomePage() {
       <HeroBanner
         banner={banner}
         isOwner={isOwner}
+        canEdit={canEdit}
+        editorialMode={editorialMode}
+        onToggleEditorialMode={setEditorialMode}
         ownerEmail={user?.email}
         totalCount={dramas.length}
         finishedCount={finishedCount}
@@ -208,6 +246,7 @@ export function HomePage() {
         properties={properties}
         optionsByProperty={optionsByProperty}
         isOwner={isOwner}
+        canEdit={canEdit}
         palette={palette}
         onPaletteChange={setPalette}
         onUpdateConfig={handleUpdateConfig}
@@ -257,9 +296,9 @@ export function HomePage() {
             propertyMap={propertyMap}
             optionsMap={optionsMap}
             optionsByProperty={optionsByProperty}
-            isOwner={isOwner}
+            isOwner={canEdit}
             onUpdateConfig={handleUpdateConfig}
-            onSelectDrama={(d) => setSelectedDramaId(d.id)}
+            onSelectDrama={handleSelectDrama}
           />
         ) : (
           <RankingGallery
@@ -269,7 +308,7 @@ export function HomePage() {
             optionsByProperty={optionsByProperty}
             propertyMap={propertyMap}
             rankNumberMap={rankNumberMap}
-            isOwner={isOwner}
+            isOwner={canEdit}
             canDragRank={canDragRank}
             onReorderRank={async (groupItems, oldIdx, newIdx) => {
               setActionError(null);
@@ -279,7 +318,7 @@ export function HomePage() {
                 setActionError(err instanceof Error ? err.message : 'Failed to reorder rank');
               }
             }}
-            onSelectDrama={(d) => setSelectedDramaId(d.id)}
+            onSelectDrama={handleSelectDrama}
           />
         )}
       </main>
@@ -291,6 +330,9 @@ export function HomePage() {
         optionsMap={optionsMap}
         optionsByProperty={optionsByProperty}
         isOwner={isOwner}
+        canEdit={canEdit}
+        editorialMode={editorialMode}
+        onToggleEditorialMode={setEditorialMode}
         onUpdateDrama={updateDrama}
         onDeleteDrama={deleteDrama}
         onCreateOption={(property, name) => addOption({ property, name })}
@@ -299,7 +341,7 @@ export function HomePage() {
         onClose={() => setSelectedDramaId(null)}
       />
 
-      {isOwner && manageOptionsProp ? (
+      {canEdit && manageOptionsProp ? (
         <ManageOptionsModal
           initialPropertyKey={manageOptionsProp}
           properties={properties}
@@ -314,7 +356,7 @@ export function HomePage() {
         />
       ) : null}
 
-      {isOwner && addPropertyOpen ? (
+      {canEdit && addPropertyOpen ? (
         <AddPropertyModal
           properties={properties}
           onAddProperty={addProperty}
@@ -325,7 +367,7 @@ export function HomePage() {
         />
       ) : null}
 
-      {isOwner && dataModalOpen ? (
+      {canEdit && dataModalOpen ? (
         <DataTransferModal
           allDramas={dramas}
           filteredDramas={activeDramas}

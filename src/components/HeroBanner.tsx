@@ -4,10 +4,14 @@ import { Compass, ImagePlus, Link as LinkIcon, LogIn, LogOut, MoveVertical, Sett
 import { uploadBannerImage } from '../lib/media';
 import type { BannerSetting } from '../lib/types';
 import { isTauriRuntime, platform } from '../platform';
+import { OwnerModeSwitch } from './OwnerModeSwitch';
 
 interface HeroBannerProps {
   banner: BannerSetting | null;
   isOwner: boolean;
+  canEdit: boolean;
+  editorialMode: boolean;
+  onToggleEditorialMode: (editorial: boolean) => void;
   ownerEmail?: string | null;
   totalCount: number;
   finishedCount: number;
@@ -20,6 +24,9 @@ interface HeroBannerProps {
 export function HeroBanner({
   banner,
   isOwner,
+  canEdit,
+  editorialMode,
+  onToggleEditorialMode,
   ownerEmail,
   totalCount,
   finishedCount,
@@ -93,7 +100,7 @@ export function HeroBanner({
           }}
         />
 
-        {isOwner ? (
+        {canEdit ? (
           <div
             style={{
               top: 'calc(var(--safe-top) + 0.625rem)',
@@ -200,6 +207,11 @@ export function HeroBanner({
 
             {isOwner && ownerEmail ? (
               <div className="flex flex-wrap items-center gap-2 text-xs sm:gap-3">
+                <OwnerModeSwitch
+                  editorialMode={editorialMode}
+                  onChange={onToggleEditorialMode}
+                  compact
+                />
                 <span
                   style={{ color: 'var(--badge-ok-text)' }}
                   className="hidden font-mono-num font-medium sm:inline"
@@ -263,7 +275,7 @@ export function HeroBanner({
         </div>
       </div>
 
-      {isOwner && (editingUrl || repositioning || errMsg) ? (
+      {canEdit && (editingUrl || repositioning || errMsg) ? (
         <div className="mx-auto max-w-[1440px] px-4 py-2 sm:px-8 md:px-12">
           {editingUrl ? (
             <form

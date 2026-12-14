@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type TouchEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft,
+  ChevronRight,
   Compass,
   LayoutGrid,
   Play,
@@ -25,8 +26,15 @@ const ORDER_LABELS: Array<{ id: JourneyOrder; label: string }> = [
   { id: 'watch-desc', label: 'Reverse Watch Order' },
 ];
 
+interface FlatSlide {
+  dramaIdx: number;
+  frameIdx: number;
+  frameCount: number;
+}
+
 export function JourneyPage() {
   useTheme();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { dramas, optionsMap, optionsByProperty, rankNumberMap, loading } = useDramaStore();
 
@@ -49,7 +57,13 @@ export function JourneyPage() {
   const [scrollFraction, setScrollFraction] = useState(0);
 
   const trackRef = useRef<HTMLDivElement>(null);
-  const touchRef = useRef<{ lastX: number; lastY: number } | null>(null);
+  const touchRef = useRef<{
+    startX: number;
+    startY: number;
+    lastX: number;
+    lastY: number;
+    startTime: number;
+  } | null>(null);
   const [viewport, setViewport] = useState(() =>
     typeof window !== 'undefined'
       ? { w: window.innerWidth, h: window.innerHeight }
@@ -61,6 +75,49 @@ export function JourneyPage() {
     window.addEventListener('resize', onResize, { passive: true });
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  useEffect(() => {
+    function onCloseOverlay(e: Event) {
+      if (jumpOpen) {
+        e.preventDefault();
+        setJumpOpen(false);
+      } else if (menuOpen) {
+        e.preventDefault();
+        setMenuOpen(false);
+      }
+    }
+    window.addEventListener('drama-close-overlay', onCloseOverlay);
+    return () => window.removeEventListener('drama-close-overlay', onCloseOverlay);
+  }, [jumpOpen, menuOpen]);
+
+  const unlockOrientation = useCallback(() => {
+    try {
+      const orientation = window.screen?.orientation as
+        | (ScreenOrientation & { unlock?: () => void })
+        | undefined;
+      orientation?.unlock?.();
+    } catch {
+      // Ignore unsupported orientation unlock
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      journeyAudio.stopAll();
+      unlockOrientation();
+    };
+  }, [unlockOrientation]);
+
+  const handleExitJourney = useCallback(() => {
+    journeyAudio.stopAll();
+    unlockOrientation();
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (idx > 0) {
+      navigate(-1);
+    } else {
+      navigate('/', { replace: true });
+    }
+  }, [navigate, unlockOrientation]);
 
   const isMobileLike = Math.min(viewport.w, viewport.h) < 768;
   const rotatePortraitMobile = isMobileLike && viewport.h > viewport.w;
@@ -113,18 +170,36 @@ export function JourneyPage() {
     [journeyDramas]
   );
 
+  const { slides, dramaSlideStarts } = useMemo(() => {
+    const flat: FlatSlide[] = [];
+    const starts: number[] = [];
+    for (let dIdx = 0; dIdx < resolvedScenes.length; dIdx += 1) {
+      starts.push(flat.length);
+      const frameCount = Math.max(1, resolvedScenes[dIdx].frames.length);
+      for (let fIdx = 0; fIdx < frameCount; fIdx += 1) {
+        flat.push({ dramaIdx: dIdx, frameIdx: fIdx, frameCount });
+      }
+    }
+    return { slides: flat, dramaSlideStarts: starts };
+  }, [resolvedScenes]);
+
   const totalCount = journeyDramas.length;
-  const floatPos =
-    totalCount > 0 ? Math.min(totalCount - 0.0001, Math.max(0, scrollFraction * totalCount)) : 0;
-  const activeIdx = Math.min(Math.max(0, Math.floor(floatPos)), Math.max(0, totalCount - 1));
-  const sceneProgress = totalCount > 0 ? floatPos - activeIdx : 0;
+  const totalSlides = slides.length;
+  const globalSlideFloat =
+    totalSlides > 0 ? Math.min(totalSlides - 0.0001, Math.max(0, scrollFraction * totalSlides)) : 0;
+  const currentSlideIdx = Math.min(Math.max(0, Math.floor(globalSlideFloat)), Math.max(0, totalSlides - 1));
+  const currentSlide = slides[currentSlideIdx] || null;
+  const activeIdx = currentSlide ? currentSlide.dramaIdx : 0;
+  const sceneProgress = currentSlide
+    ? Math.max(0, Math.min(0.9999, (globalSlideFloat - dramaSlideStarts[activeIdx]) / currentSlide.frameCount))
+    : 0;
 
   const activeDrama = journeyDramas[activeIdx] || null;
   const activeScene = resolvedScenes[activeIdx] || null;
   const nextScene = resolvedScenes[activeIdx + 1] || null;
 
   useEffect(() => {
-    if (!started || totalCount === 0) return;
+    if (!started || totalSlides === 0) return;
     let rafId = 0;
 
     const updateProgress = () => {
@@ -133,7 +208,7 @@ export function JourneyPage() {
       if (!trackEl) return;
       const scrollable = Math.max(1, trackEl.scrollHeight - window.innerHeight);
       const raw = Math.max(0, Math.min(1, window.scrollY / scrollable));
-      const next = Math.round(raw * 360) / 360;
+      const next = Math.round(raw * 400) / 400;
       setScrollFraction((prev) => (prev === next ? prev : next));
     };
 
@@ -151,13 +226,7 @@ export function JourneyPage() {
       window.removeEventListener('resize', scheduleUpdate);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [started, totalCount, order, selectedGenre, includeWatchlist]);
-
-  useEffect(() => {
-    return () => {
-      journeyAudio.stopAll();
-    };
-  }, []);
+  }, [started, totalSlides, order, selectedGenre, includeWatchlist]);
 
   useEffect(() => {
     if (!started || !activeScene) return;
@@ -182,19 +251,35 @@ export function JourneyPage() {
     }
   }, [started, activeIdx, resolvedScenes]);
 
-  const jumpToIndex = useCallback(
-    (index: number) => {
-      if (totalCount === 0 || !trackRef.current) return;
-      const clampedIdx = Math.max(0, Math.min(totalCount - 1, index));
+  const jumpToSlide = useCallback(
+    (targetIdx: number) => {
+      if (totalSlides === 0 || !trackRef.current) return;
+      const clampedIdx = Math.max(0, Math.min(totalSlides - 1, targetIdx));
+      const slide = slides[clampedIdx];
+      let offsetInSlide = 0.5;
+      if (slide && slide.frameCount > 1) {
+        if (slide.frameIdx === 0) offsetInSlide = 0.58;
+        else if (slide.frameIdx === slide.frameCount - 1) offsetInSlide = 0.42;
+      }
       const scrollable = Math.max(1, trackRef.current.scrollHeight - window.innerHeight);
-      const targetProgress = Math.min(0.995, (clampedIdx + 0.32) / totalCount);
-      const isFarJump = Math.abs(clampedIdx - activeIdx) > 2;
+      const targetFraction = Math.min(0.996, (clampedIdx + offsetInSlide) / totalSlides);
+      const isFarJump = Math.abs(clampedIdx - currentSlideIdx) > 3;
       window.scrollTo({
-        top: Math.round(targetProgress * scrollable),
+        top: Math.round(targetFraction * scrollable),
         behavior: isFarJump ? 'auto' : 'smooth',
       });
     },
-    [totalCount, activeIdx]
+    [totalSlides, slides, currentSlideIdx]
+  );
+
+  const jumpToIndex = useCallback(
+    (dramaIndex: number) => {
+      if (totalCount === 0) return;
+      const clampedDrama = Math.max(0, Math.min(totalCount - 1, dramaIndex));
+      const slideStart = dramaSlideStarts[clampedDrama] ?? 0;
+      jumpToSlide(slideStart);
+    },
+    [totalCount, dramaSlideStarts, jumpToSlide]
   );
 
   useEffect(() => {
@@ -202,12 +287,12 @@ export function JourneyPage() {
     function onKeyDown(e: KeyboardEvent) {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
         e.preventDefault();
-        jumpToIndex(activeIdx + 1);
-      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        jumpToSlide(currentSlideIdx + 1);
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'PageUp') {
         e.preventDefault();
-        jumpToIndex(activeIdx - 1);
+        jumpToSlide(currentSlideIdx - 1);
       } else if (e.key.toLowerCase() === 'm') {
         journeyAudio.setMuted(!journeyAudio.getSnapshot().muted);
       } else if (e.key.toLowerCase() === 'j') {
@@ -220,7 +305,7 @@ export function JourneyPage() {
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [started, activeIdx, jumpToIndex]);
+  }, [started, currentSlideIdx, jumpToSlide]);
 
   function applyOrder(nextOrder: JourneyOrder) {
     setOrder(nextOrder);
@@ -257,9 +342,15 @@ export function JourneyPage() {
   }
 
   function handleTouchStart(e: TouchEvent<HTMLDivElement>) {
-    if (!rotatePortraitMobile || menuOpen || jumpOpen || e.touches.length !== 1) return;
+    if (menuOpen || jumpOpen || e.touches.length !== 1) return;
     const t = e.touches[0];
-    touchRef.current = { lastX: t.clientX, lastY: t.clientY };
+    touchRef.current = {
+      startX: t.clientX,
+      startY: t.clientY,
+      lastX: t.clientX,
+      lastY: t.clientY,
+      startTime: Date.now(),
+    };
   }
 
   function handleTouchMove(e: TouchEvent<HTMLDivElement>) {
@@ -269,16 +360,26 @@ export function JourneyPage() {
     const t = e.touches[0];
     const dx = t.clientX - touchRef.current.lastX;
     const dy = t.clientY - touchRef.current.lastY;
-    touchRef.current = { lastX: t.clientX, lastY: t.clientY };
-    // Map either landscape upward thumb drag (+dx) or leftward swipe (-dy) cleanly into forward scroll
-    const delta = (dx - dy) * 1.35;
+    touchRef.current.lastX = t.clientX;
+    touchRef.current.lastY = t.clientY;
+    const delta = (dx - dy) * 2.0;
     if (Math.abs(delta) > 0.5) {
       window.scrollBy(0, delta);
     }
   }
 
-  function handleTouchEnd() {
+  function handleTouchEnd(e: TouchEvent<HTMLDivElement>) {
+    const start = touchRef.current;
     touchRef.current = null;
+    if (!start || menuOpen || jumpOpen || e.changedTouches.length !== 1) return;
+    const t = e.changedTouches[0];
+    const dt = Date.now() - start.startTime;
+    const totalDx = t.clientX - start.startX;
+    const totalDy = t.clientY - start.startY;
+    const visualDelta = rotatePortraitMobile ? totalDx - totalDy : -totalDy;
+    if (dt < 340 && Math.abs(visualDelta) > 42) {
+      jumpToSlide(currentSlideIdx + (visualDelta > 0 ? 1 : -1));
+    }
   }
 
   const filteredJumpDramas = useMemo(() => {
@@ -329,14 +430,18 @@ export function JourneyPage() {
           }}
         />
 
-        <div className="relative z-10 flex items-center justify-between">
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 font-mono-num text-xs uppercase tracking-[0.2em] text-white/75 transition hover:text-white"
+        <div
+          style={!rotatePortraitMobile ? { paddingTop: 'var(--safe-top)' } : undefined}
+          className="relative z-10 flex items-center justify-between"
+        >
+          <button
+            type="button"
+            onClick={handleExitJourney}
+            className="inline-flex items-center gap-1.5 font-mono-num text-xs uppercase tracking-[0.2em] text-white/80 transition hover:text-white"
           >
             <ChevronLeft className="h-4 w-4" />
-            <span>Classic</span>
-          </Link>
+            <span>Back to Ranking</span>
+          </button>
         </div>
 
         <div className="relative z-10 mx-auto my-auto max-w-xl text-center">
@@ -376,9 +481,9 @@ export function JourneyPage() {
         <div className="relative z-10 text-center font-mono-num text-[10px] uppercase tracking-[0.22em] text-white/45">
           {previewDrama ? (
             landscapeCompact ? (
-              <span>{previewDrama.title} · Hold horizontally · Swipe to wander</span>
+              <span>{previewDrama.title} · Swipe or tap arrows to wander</span>
             ) : (
-              <span>{previewDrama.title} · Scroll to wander · Press J for index</span>
+              <span>{previewDrama.title} · Scroll, arrows, or Space to wander · Press J for index</span>
             )
           ) : (
             ''
@@ -392,7 +497,7 @@ export function JourneyPage() {
     <div className="relative min-h-screen bg-[#071012] text-white">
       <div
         ref={trackRef}
-        style={{ height: `${Math.max(1, totalCount) * 180}vh` }}
+        style={{ height: `${Math.max(1, totalSlides) * 52}vh` }}
         className="w-full"
         aria-hidden="true"
       />
@@ -436,14 +541,14 @@ export function JourneyPage() {
           </div>
         )}
 
-        {/* Whisper-quiet top-left icon control */}
+        {/* Always-accessible Back + Menu + Audio controls */}
         <div
           style={
             rotatePortraitMobile
               ? { left: 'calc(var(--safe-top) + 0.875rem)' }
               : landscapeCompact
-                ? { left: 'calc(var(--safe-left) + 0.875rem)' }
-                : undefined
+                ? { left: 'calc(var(--safe-left) + 0.875rem)', top: 'calc(var(--safe-top) + 0.75rem)' }
+                : { top: 'calc(var(--safe-top) + 1.25rem)' }
           }
           className={
             landscapeCompact
@@ -453,13 +558,28 @@ export function JourneyPage() {
         >
           <button
             type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            aria-label="Journey controls"
-            title="Menu (Order, Genre, Classic, Audio)"
+            onClick={handleExitJourney}
+            aria-label="Back to Drama Ranking"
+            title="Back to Drama Ranking"
             className={
               landscapeCompact
-                ? 'inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white/75 backdrop-blur-sm transition hover:border-white/40 hover:text-white'
-                : 'inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white/75 backdrop-blur-sm transition hover:border-white/40 hover:text-white'
+                ? 'inline-flex h-8 items-center gap-1 rounded-full border border-white/20 bg-black/40 px-2.5 font-mono-num text-[10px] font-semibold uppercase tracking-[0.14em] text-white/90 backdrop-blur-sm transition hover:border-amber-300/60 hover:text-amber-200'
+                : 'inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-black/40 px-3 font-mono-num text-[11px] font-semibold uppercase tracking-[0.16em] text-white/90 backdrop-blur-sm transition hover:border-amber-300/60 hover:text-amber-200'
+            }
+          >
+            <ChevronLeft className={landscapeCompact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+            <span>Back</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="Journey controls"
+            title="Menu (Order, Genre, Lyrics, Audio)"
+            className={
+              landscapeCompact
+                ? 'inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/80 backdrop-blur-sm transition hover:border-white/40 hover:text-white'
+                : 'inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white/80 backdrop-blur-sm transition hover:border-white/40 hover:text-white'
             }
           >
             <SlidersHorizontal className={landscapeCompact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
@@ -514,13 +634,63 @@ export function JourneyPage() {
           }
           className={
             landscapeCompact
-              ? 'absolute bottom-3 left-3.5 z-30 flex items-center gap-1.5 font-mono-num text-[10px] tracking-[0.18em] text-white/60 transition hover:text-amber-200'
-              : 'absolute bottom-6 left-6 z-30 flex items-center gap-1.5 font-mono-num text-[11px] tracking-[0.2em] text-white/55 transition hover:text-amber-200'
+              ? 'absolute bottom-3 left-3.5 z-30 flex items-center gap-1.5 font-mono-num text-[10px] tracking-[0.18em] text-white/65 transition hover:text-amber-200'
+              : 'absolute bottom-6 left-6 z-30 flex items-center gap-1.5 font-mono-num text-[11px] tracking-[0.2em] text-white/60 transition hover:text-amber-200'
           }
         >
           <Compass className="h-3.5 w-3.5" />
           <span>{totalCount > 0 ? `${String(activeIdx + 1).padStart(2, '0')} / ${String(totalCount).padStart(2, '0')}` : '00 / 00'}</span>
         </button>
+
+        {/* Bottom-Right One-Tap Slide Stepper (Prev / Next) */}
+        {totalSlides > 1 ? (
+          <div
+            style={
+              rotatePortraitMobile
+                ? { right: 'calc(var(--safe-bottom) + 1rem)' }
+                : landscapeCompact
+                  ? { right: 'calc(var(--safe-right) + 1rem)' }
+                  : undefined
+            }
+            className={
+              landscapeCompact
+                ? 'absolute bottom-2.5 right-4 z-30 flex items-center gap-1.5'
+                : 'absolute bottom-5 right-8 z-30 flex items-center gap-2'
+            }
+          >
+            <button
+              type="button"
+              disabled={currentSlideIdx <= 0}
+              onClick={() => jumpToSlide(currentSlideIdx - 1)}
+              aria-label="Previous slide"
+              title="Previous slide (Arrow Left / Up)"
+              className={
+                landscapeCompact
+                  ? 'inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/85 backdrop-blur-sm transition hover:border-amber-300/60 hover:text-amber-200 disabled:opacity-30'
+                  : 'inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/85 backdrop-blur-sm transition hover:border-amber-300/60 hover:text-amber-200 disabled:opacity-30'
+              }
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="font-mono-num text-[10px] tracking-[0.14em] text-white/60">
+              {String(currentSlideIdx + 1).padStart(2, '0')}/{String(totalSlides).padStart(2, '0')}
+            </span>
+            <button
+              type="button"
+              disabled={currentSlideIdx >= totalSlides - 1}
+              onClick={() => jumpToSlide(currentSlideIdx + 1)}
+              aria-label="Next slide"
+              title="Next slide (Arrow Right / Down / Space)"
+              className={
+                landscapeCompact
+                  ? 'inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/85 backdrop-blur-sm transition hover:border-amber-300/60 hover:text-amber-200 disabled:opacity-30'
+                  : 'inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-black/40 text-white/85 backdrop-blur-sm transition hover:border-amber-300/60 hover:text-amber-200 disabled:opacity-30'
+              }
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        ) : null}
 
         {/* Right-Edge Minimal Hairline Chapter Ticks */}
         {totalCount > 1 ? (
@@ -570,6 +740,7 @@ export function JourneyPage() {
                 <span className="font-display text-sm font-semibold">Journey</span>
                 <Link
                   to="/"
+                  onClick={() => unlockOrientation()}
                   className="inline-flex items-center gap-1 rounded-full border border-white/20 px-2.5 py-1 font-mono-num text-[10.5px] uppercase tracking-wider text-slate-200 hover:border-amber-300/60 hover:text-amber-200"
                 >
                   <LayoutGrid className="h-3 w-3" />

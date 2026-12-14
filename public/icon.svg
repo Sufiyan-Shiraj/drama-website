@@ -1,26 +1,60 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#252525" />
-      <stop offset="100%" stop-color="#141414" />
-    </linearGradient>
-    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#44cf6e" />
-      <stop offset="100%" stop-color="#2eaadc" />
-    </linearGradient>
+    <radialGradient id="jadeBg" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" stop-color="#0f3c3e" />
+      <stop offset="100%" stop-color="#093031" />
+    </radialGradient>
+    <radialGradient id="amberCore" cx="50%" cy="48%" r="54%">
+      <stop offset="0%" stop-color="#ffe194" />
+      <stop offset="55%" stop-color="#f7be64" />
+      <stop offset="100%" stop-color="#e39a45" />
+    </radialGradient>
+    <radialGradient id="lanternGlow" cx="50%" cy="50%" r="48%">
+      <stop offset="0%" stop-color="#ffcf75" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#ffcf75" stop-opacity="0" />
+    </radialGradient>
+    <mask id="filmMask">
+      <rect width="512" height="512" fill="#fff" />
+      <!-- Inner circular moon-gate opening -->
+      <circle cx="256" cy="256" r="76" fill="#000" />
+      <!-- Left film perforations -->
+      <rect x="139" y="176" width="24" height="28" rx="4" fill="#000" />
+      <rect x="139" y="216" width="24" height="28" rx="4" fill="#000" />
+      <rect x="139" y="256" width="24" height="28" rx="4" fill="#000" />
+      <rect x="139" y="296" width="24" height="28" rx="4" fill="#000" />
+      <!-- Right film perforations -->
+      <rect x="349" y="176" width="24" height="28" rx="4" fill="#000" />
+      <rect x="349" y="216" width="24" height="28" rx="4" fill="#000" />
+      <rect x="349" y="256" width="24" height="28" rx="4" fill="#000" />
+      <rect x="349" y="296" width="24" height="28" rx="4" fill="#000" />
+      <!-- Gaps between sprocket strip and moon-gate ring -->
+      <rect x="172" y="176" width="32" height="160" fill="#000" />
+      <rect x="308" y="176" width="32" height="160" fill="#000" />
+    </mask>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)" />
-  <circle cx="256" cy="256" r="144" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="28" />
-  <circle
-    cx="256"
-    cy="256"
-    r="144"
-    fill="none"
-    stroke="url(#ring)"
-    stroke-width="28"
-    stroke-linecap="round"
-    stroke-dasharray="760 905"
-    transform="rotate(-90 256 256)"
-  />
-  <path d="M224 192 L322 256 L224 320 Z" fill="#ebebeb" />
+
+  <rect width="512" height="512" rx="108" fill="url(#jadeBg)" />
+  <circle cx="256" cy="256" r="142" fill="url(#lanternGlow)" />
+
+  <!-- Glowing moon-gate interior -->
+  <circle cx="256" cy="256" r="78" fill="url(#amberCore)" />
+
+  <!-- Ivory film frame strip + moon-gate ring -->
+  <g mask="url(#filmMask)">
+    <rect x="120" y="160" width="272" height="192" rx="6" fill="#faf4e4" />
+  </g>
+  <circle cx="256" cy="256" r="81" fill="none" stroke="#faf4e4" stroke-width="11" />
+
+  <!-- Moon-gate sliding lattice shutters -->
+  <g stroke="#faf4e4" stroke-width="6" stroke-linecap="round">
+    <line x1="218" y1="184" x2="218" y2="328" />
+    <line x1="201" y1="196" x2="201" y2="316" />
+    <line x1="182" y1="224" x2="218" y2="224" />
+    <line x1="182" y1="288" x2="218" y2="288" />
+
+    <line x1="294" y1="184" x2="294" y2="328" />
+    <line x1="311" y1="196" x2="311" y2="316" />
+    <line x1="294" y1="224" x2="330" y2="224" />
+    <line x1="294" y1="288" x2="330" y2="288" />
+  </g>
 </svg>

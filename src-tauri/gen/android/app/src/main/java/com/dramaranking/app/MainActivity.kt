@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.core.content.FileProvider
@@ -63,6 +64,32 @@ class MainActivity : TauriActivity() {
       pushInsetsToWebView()
       insets
     }
+
+    val backCallback = object : OnBackPressedCallback(true) {
+      override fun handleOnBackPressed() {
+        val wv = webViewRef
+        if (wv == null) {
+          isEnabled = false
+          onBackPressedDispatcher.onBackPressed()
+          isEnabled = true
+          return
+        }
+        wv.evaluateJavascript("window.__handleNativeBack ? window.__handleNativeBack() : 'unknown'") { rawResult ->
+          val res = rawResult?.trim('"')
+          if (res == "handled") {
+            return@evaluateJavascript
+          }
+          if (res == "unknown" && wv.canGoBack()) {
+            wv.goBack()
+            return@evaluateJavascript
+          }
+          isEnabled = false
+          onBackPressedDispatcher.onBackPressed()
+          isEnabled = true
+        }
+      }
+    }
+    onBackPressedDispatcher.addCallback(this, backCallback)
   }
 
   @SuppressLint("AddJavascriptInterface")

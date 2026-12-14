@@ -8,6 +8,9 @@ interface AuthContextValue {
   session: Session | null;
   user: User | null;
   isOwner: boolean;
+  editorialMode: boolean;
+  canEdit: boolean;
+  setEditorialMode: (enabled: boolean) => void;
   loading: boolean;
   authError: string | null;
   signInWithGoogle: () => Promise<void>;
@@ -25,6 +28,7 @@ function isAllowedOwner(user: User | null): boolean {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  const [editorialMode, setEditorialMode] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -33,8 +37,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const rejectedEmail = nextSession.user.email || 'this account';
       await supabase.auth.signOut();
       setSession(null);
+      setEditorialMode(false);
       setAuthError(`Access restricted: signed out ${rejectedEmail}. Only the site owner can edit.`);
       return;
+    }
+    if (!nextSession?.user) {
+      setEditorialMode(false);
     }
     setSession(nextSession);
   }, []);
@@ -89,60 +97,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let mounted = true;
     let unlistenDeepLink: (() => void) | null = null;
 
-    const params = new URLSearchParams(window.location.search);
-    const errDesc = params.get('error_description') || params.get('error');
-    if (errDesc) {
-      setAuthError(errDesc);
+    async function initAuth() {
+      try {
+        if (isTauriRuntime()) {
+          const pendingUrl = await takePendingTauriDeepLink();
+          if (pendingUrl) {
+            try {
+              await handleOAuthCallbackUrl(pendingUrl);
+            } catch (err) {
+              console.error('Pending deep-link OAuth error:', err);
+            }
+          }
+
+          unlistenDeepLink = await subscribeTauriAuthDeepLink(async (url) => {
+            await handleOAuthCallbackUrl(url);
+          });
+        }
+
+        const { data } = await supabase.auth.getSession();
+        if (mounted) {
+          await enforceSingleOwner(data.session);
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
     }
 
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return;
-      if (error) {
-        setAuthError(error.message);
-      }
-      enforceSingleOwner(data.session).finally(() => {
-        if (mounted) setLoading(false);
-      });
-    });
+    initAuth();
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!mounted) return;
-      enforceSingleOwner(nextSession).finally(() => {
-        if (mounted) setLoading(false);
-      });
+      enforceSingleOwner(nextSession);
     });
-
-    if (isTauriRuntime()) {
-      takePendingTauriDeepLink()
-        .then((pendingUrl) => {
-          if (pendingUrl && mounted) {
-            return handleOAuthCallbackUrl(pendingUrl);
-          }
-          return undefined;
-        })
-        .catch((err) => {
-          if (mounted) {
-            setAuthError(err instanceof Error ? err.message : 'OAuth callback parse failed');
-          }
-        });
-
-      subscribeTauriAuthDeepLink(async (url) => {
-        if (!mounted) return;
-        try {
-          await handleOAuthCallbackUrl(url);
-        } catch (err) {
-          if (mounted) {
-            setAuthError(err instanceof Error ? err.message : 'OAuth callback parse failed');
-          }
-        }
-      }).then((unlisten) => {
-        if (mounted) {
-          unlistenDeepLink = unlisten;
-        } else {
-          unlisten();
-        }
-      });
-    }
 
     return () => {
       mounted = false;
@@ -151,24 +138,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [enforceSingleOwner, handleOAuthCallbackUrl]);
 
-  async function signInWithGoogle() {
+  const signInWithGoogle = useCallback(async () => {
     setAuthError(null);
     await platform.signInWithGoogle();
-  }
+  }, []);
 
-  async function signOut() {
+  const signOut = useCallback(async () => {
     setAuthError(null);
+    setEditorialMode(false);
     await supabase.auth.signOut();
     setSession(null);
-  }
-
-  async function completeOAuthUrl(rawUrl: string) {
-    setAuthError(null);
-    await handleOAuthCallbackUrl(rawUrl);
-  }
+  }, []);
 
   const user = session?.user ?? null;
   const isOwner = isAllowedOwner(user);
+  const canEdit = isOwner && editorialMode;
 
   return (
     <AuthContext.Provider
@@ -176,11 +160,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session,
         user,
         isOwner,
+        editorialMode,
+        canEdit,
+        setEditorialMode,
         loading,
         authError,
         signInWithGoogle,
         signOut,
-        completeOAuthUrl,
+        completeOAuthUrl: handleOAuthCallbackUrl,
         clearAuthError: () => setAuthError(null),
       }}
     >
@@ -192,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {
-    throw new Error('useAuth must be used within AuthProvider');
+    throw new Error('useAuth must be used inside AuthProvider');
   }
   return ctx;
 }

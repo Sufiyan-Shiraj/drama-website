@@ -22,6 +22,7 @@ import { useDramaStore } from '../hooks/useDramaStore';
 import { useTheme, type PaletteId } from '../hooks/useTheme';
 import { isTauriRuntime, platform } from '../platform';
 import { getAppPlatformInfo } from '../platform/tauri';
+import { OwnerModeSwitch } from '../components/OwnerModeSwitch';
 import {
   checkForUpdate,
   dismissUpdateOffer,
@@ -63,8 +64,17 @@ const THEME_CARDS: Array<{
 
 export function SettingsPage() {
   const { palette, setPalette } = useTheme();
-  const { user, isOwner, loading: authLoading, authError, signInWithGoogle, signOut, completeOAuthUrl } =
-    useAuth();
+  const {
+    user,
+    isOwner,
+    editorialMode,
+    setEditorialMode,
+    loading: authLoading,
+    authError,
+    signInWithGoogle,
+    signOut,
+    completeOAuthUrl,
+  } = useAuth();
   const { dramas, views, options, properties, offlineFallback, refresh } = useDramaStore();
   const update = useUpdate();
 
@@ -224,34 +234,57 @@ export function SettingsPage() {
               className="mt-4 h-12 animate-pulse rounded-xl"
             />
           ) : isOwner && user ? (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    style={{
-                      backgroundColor: 'var(--badge-ok-bg)',
-                      borderColor: 'var(--badge-ok-border)',
-                      color: 'var(--badge-ok-text)',
-                    }}
-                    className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
-                  >
-                    Signed in as Owner
-                  </span>
-                  <span className="break-all font-mono-num text-xs font-medium">{user.email}</span>
+            <div className="mt-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      style={{
+                        backgroundColor: 'var(--badge-ok-bg)',
+                        borderColor: 'var(--badge-ok-border)',
+                        color: 'var(--badge-ok-text)',
+                      }}
+                      className="rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                    >
+                      Signed in as Owner
+                    </span>
+                    <span className="break-all font-mono-num text-xs font-medium">{user.email}</span>
+                  </div>
+                  <p style={{ color: 'var(--text-muted)' }} className="mt-1.5 text-xs leading-relaxed">
+                    {editorialMode
+                      ? 'Editorial mode active: editing, drag-ranking, banner uploads, and import/export are visible.'
+                      : 'View mode active (default): browse cleanly without editing controls.'}
+                  </p>
                 </div>
-                <p style={{ color: 'var(--text-muted)' }} className="mt-1.5 text-xs leading-relaxed">
-                  Editing, drag-ranking, banner uploads, and data import/export are enabled.
-                </p>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  style={{ borderColor: 'var(--divider-strong)', color: 'var(--text-primary)' }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium hover:opacity-80"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={signOut}
-                style={{ borderColor: 'var(--divider-strong)', color: 'var(--text-primary)' }}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium hover:opacity-80"
+
+              <div
+                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                Sign out
-              </button>
+                <div>
+                  <div className="text-xs font-semibold">Workspace Mode</div>
+                  <div style={{ color: 'var(--text-muted)' }} className="text-[11px]">
+                    Switch between clean reading and full editorial tools
+                  </div>
+                </div>
+                <OwnerModeSwitch editorialMode={editorialMode} onChange={setEditorialMode} />
+              </div>
+            </div>
+          ) : !isTauri ? (
+            <div className="mt-4">
+              <p style={{ color: 'var(--text-secondary)' }} className="text-xs leading-relaxed">
+                Viewing in public read-only mode.
+              </p>
             </div>
           ) : (
             <div className="mt-4 space-y-3">

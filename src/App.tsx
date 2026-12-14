@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { UpdatePromptModal } from './components/UpdatePromptModal';
 import { AuthProvider } from './hooks/useAuth';
 import { DramaStoreProvider } from './hooks/useDramaStore';
@@ -9,8 +9,33 @@ import { JourneyPage } from './pages/JourneyPage';
 import { LoginPage } from './pages/LoginPage';
 import { SettingsPage } from './pages/SettingsPage';
 
-function GlobalShortcuts() {
+function GlobalShortcutsAndBack() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const win = window as unknown as { __handleNativeBack?: () => 'handled' | 'exit' };
+    win.__handleNativeBack = () => {
+      const closeEvt = new CustomEvent('drama-close-overlay', { cancelable: true });
+      const notCancelled = window.dispatchEvent(closeEvt);
+      if (!notCancelled) {
+        return 'handled';
+      }
+      if (location.pathname !== '/') {
+        const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+        if (idx > 0) {
+          navigate(-1);
+        } else {
+          navigate('/', { replace: true });
+        }
+        return 'handled';
+      }
+      return 'exit';
+    };
+    return () => {
+      delete win.__handleNativeBack;
+    };
+  }, [location.pathname, navigate]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -48,7 +73,7 @@ export function App() {
     <AuthProvider>
       <DramaStoreProvider>
         <BrowserRouter>
-          <GlobalShortcuts />
+          <GlobalShortcutsAndBack />
           <UpdatePromptModal />
           <Routes>
             <Route path="/" element={<HomePage />} />

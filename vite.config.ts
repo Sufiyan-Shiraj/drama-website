@@ -30,8 +30,8 @@ export default defineConfig(({ mode }) => {
           name: 'Drama Ranking',
           short_name: 'Drama Ranking',
           description: 'Personal drama ranking and watchlist database',
-          theme_color: '#191919',
-          background_color: '#191919',
+          theme_color: '#093031',
+          background_color: '#093031',
           display: 'standalone',
           start_url: '/',
           icons: [

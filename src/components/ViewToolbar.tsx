@@ -40,6 +40,7 @@ interface ViewToolbarProps {
   properties: PropertyDef[];
   optionsByProperty: Map<string, DramaOption[]>;
   isOwner: boolean;
+  canEdit: boolean;
   palette: PaletteId;
   onPaletteChange: (p: PaletteId) => void;
   onUpdateConfig: (patch: Partial<ViewConfig>) => void;
@@ -62,6 +63,7 @@ export function ViewToolbar({
   properties,
   optionsByProperty,
   isOwner,
+  canEdit,
   palette,
   onPaletteChange,
   onUpdateConfig,
@@ -98,9 +100,19 @@ export function ViewToolbar({
         searchInputRef.current?.focus();
       }
     }
+    function onCloseOverlay(e: Event) {
+      if (openMenu !== null) {
+        e.preventDefault();
+        setOpenMenu(null);
+      }
+    }
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+    window.addEventListener('drama-close-overlay', onCloseOverlay);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('drama-close-overlay', onCloseOverlay);
+    };
+  }, [openMenu]);
 
   const config = activeView?.config || {};
   const activeFilterCount = countActiveFilterRules(config.filters);
@@ -182,7 +194,7 @@ export function ViewToolbar({
             const active = view.id === activeView?.id;
             return (
               <div key={view.id} className="relative flex shrink-0 items-center gap-1">
-                {isOwner && active && renamingView ? (
+                {canEdit && active && renamingView ? (
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -220,7 +232,7 @@ export function ViewToolbar({
                   </button>
                 )}
 
-                {isOwner && active && !renamingView ? (
+                {canEdit && active && !renamingView ? (
                   <button
                     type="button"
                     onClick={() =>
@@ -235,7 +247,7 @@ export function ViewToolbar({
                   </button>
                 ) : null}
 
-                {isOwner && active && openMenu === 'viewActions' ? (
+                {canEdit && active && openMenu === 'viewActions' ? (
                   <div
                     style={{
                       backgroundColor: 'var(--surface-elevated)',
@@ -302,7 +314,7 @@ export function ViewToolbar({
             );
           })}
 
-          {isOwner ? (
+          {canEdit ? (
             <div className="relative shrink-0">
               <button
                 type="button"
@@ -481,7 +493,7 @@ export function ViewToolbar({
               </Link>
             ) : null}
 
-            {isOwner ? (
+            {canEdit ? (
               <button
                 type="button"
                 onClick={onCreateDrama}
@@ -599,8 +611,8 @@ export function ViewToolbar({
               ) : null}
             </div>
 
-            {/* Owner-only Controls (Properties, Options, Display, Import/Export) */}
-            {isOwner ? (
+            {/* Editorial-only Controls (Properties, Options, Display, Import/Export) */}
+            {canEdit ? (
               <>
                 <div className="relative shrink-0 md:order-7">
                   <button
@@ -771,7 +783,7 @@ export function ViewToolbar({
                               style={{ color: 'var(--text-muted)' }}
                               className="mb-1.5 text-[11px] font-medium"
                             >
-                              Editorial mode
+                              Card density
                             </div>
                             <div
                               style={{ borderColor: 'var(--divider)' }}

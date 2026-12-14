@@ -80,14 +80,16 @@ export function LoginPage() {
             </div>
           </div>
 
-          <Link
-            to="/settings"
-            style={{ borderColor: 'var(--divider)', color: 'var(--text-muted)' }}
-            className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium hover:opacity-80"
-          >
-            <Settings className="h-3.5 w-3.5" />
-            Settings
-          </Link>
+          {isTauri || isOwner ? (
+            <Link
+              to="/settings"
+              style={{ borderColor: 'var(--divider)', color: 'var(--text-muted)' }}
+              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium hover:opacity-80"
+            >
+              <Settings className="h-3.5 w-3.5" />
+              Settings
+            </Link>
+          ) : null}
         </div>
 
         {displayError ? (

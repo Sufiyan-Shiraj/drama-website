@@ -248,7 +248,10 @@ export function JourneyStage({
         : (sceneProgress - 0.8) / 0.2
       : 0;
 
-  const titlePos = { x: titleAnchor.x, y: titleAnchor.y };
+  const titlePos = {
+    x: titleAnchor.x,
+    y: landscapeCompact && titleAnchor.x < 50 ? Math.max(29, titleAnchor.y) : titleAnchor.y,
+  };
   const genresPos = { x: genresAnchor.x, y: genresAnchor.y };
   const tagsPos = { x: tagsAnchor.x, y: tagsAnchor.y };
   const castPos = { x: castAnchor.x, y: castAnchor.y };
