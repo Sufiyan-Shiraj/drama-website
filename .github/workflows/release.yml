@@ -172,13 +172,12 @@ jobs:
 
       - uses: android-actions/setup-android@v3
         if: steps.check.outputs.ready == 'true'
+        with:
+          packages: platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;29.0.14206865
 
-      - name: Install Android SDK 37 & NDK 29
+      - name: Configure NDK path
         if: steps.check.outputs.ready == 'true'
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
-          echo "NDK_HOME=${ANDROID_HOME}/ndk/29.0.14206865" >> "$GITHUB_ENV"
+        run: echo "NDK_HOME=${ANDROID_HOME}/ndk/29.0.14206865" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         if: steps.check.outputs.ready == 'true'
