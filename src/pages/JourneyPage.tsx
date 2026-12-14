@@ -73,6 +73,8 @@ export function JourneyPage() {
         left: '50%',
         width: '100dvh',
         height: '100dvw',
+        paddingLeft: 'var(--safe-top)',
+        paddingRight: 'var(--safe-bottom)',
         transform: 'translate(-50%, -50%) rotate(90deg)',
         transformOrigin: 'center center',
         touchAction: menuOpen || jumpOpen ? 'auto' : 'none',
@@ -436,6 +438,13 @@ export function JourneyPage() {
 
         {/* Whisper-quiet top-left icon control */}
         <div
+          style={
+            rotatePortraitMobile
+              ? { left: 'calc(var(--safe-top) + 0.875rem)' }
+              : landscapeCompact
+                ? { left: 'calc(var(--safe-left) + 0.875rem)' }
+                : undefined
+          }
           className={
             landscapeCompact
               ? 'absolute left-3.5 top-3 z-30 flex items-center gap-1.5'
@@ -496,6 +505,13 @@ export function JourneyPage() {
           onClick={() => setJumpOpen(true)}
           aria-label="Open drama chapter index"
           title="Jump to drama (J)"
+          style={
+            rotatePortraitMobile
+              ? { left: 'calc(var(--safe-top) + 0.875rem)' }
+              : landscapeCompact
+                ? { left: 'calc(var(--safe-left) + 0.875rem)' }
+                : undefined
+          }
           className={
             landscapeCompact
               ? 'absolute bottom-3 left-3.5 z-30 flex items-center gap-1.5 font-mono-num text-[10px] tracking-[0.18em] text-white/60 transition hover:text-amber-200'

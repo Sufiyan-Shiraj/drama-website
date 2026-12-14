@@ -1,19 +1,67 @@
 import { useSyncExternalStore } from 'react';
 import type { Update } from '@tauri-apps/plugin-updater';
-import { isTauriRuntime } from '../platform';
+import { isTauriRuntime, platform } from '../platform';
+import { getAndroidBridge, getAppPlatformInfo } from '../platform/tauri';
+
+const GITHUB_RELEASES_LATEST_API =
+  'https://api.github.com/repos/Sufiyan-Shiraj/drama-website/releases/latest';
+const UPDATER_LATEST_JSON_URL =
+  'https://github.com/Sufiyan-Shiraj/drama-website/releases/download/updater/latest.json';
+const ANDROID_CHECK_CACHE_KEY = 'drama-ranking-android-update-checked-at';
+const AUTO_CHECK_COOLDOWN_MS = 6 * 60 * 60 * 1000;
+
+export type UpdateMode = 'desktop' | 'android' | 'off';
 
 export type UpdateState =
   | { phase: 'off' }
   | { phase: 'idle'; checkedAt: number | null }
   | { phase: 'checking' }
-  | { phase: 'available'; version: string; notes: string; later: boolean }
+  | {
+      phase: 'available';
+      version: string;
+      notes: string;
+      later: boolean;
+      downloadUrl?: string | null;
+      releaseUrl?: string | null;
+      assetName?: string | null;
+    }
   | { phase: 'downloading'; version: string; done: number; total: number | null }
+  | { phase: 'installing'; version: string; releaseUrl?: string | null }
+  | { phase: 'needs-permission'; version: string; message: string }
   | { phase: 'restarting'; version: string }
   | { phase: 'failed'; message: string; version: string | null };
 
-let state: UpdateState = { phase: 'idle', checkedAt: null };
-let pending: Update | null = null;
+interface AndroidReleaseCandidate {
+  version: string;
+  notes: string;
+  downloadUrl: string | null;
+  releaseUrl: string | null;
+  assetName: string | null;
+}
+
+let state: UpdateState = { phase: 'idle', checkedAt: getSavedAndroidCheckTime() };
+let pendingDesktopUpdate: Update | null = null;
+let pendingAndroidCandidate: AndroidReleaseCandidate | null = null;
 const listeners = new Set<() => void>();
+
+function getSavedAndroidCheckTime(): number | null {
+  try {
+    const raw = localStorage.getItem(ANDROID_CHECK_CACHE_KEY);
+    if (!raw) return null;
+    const ts = Number(raw);
+    return Number.isFinite(ts) && ts > 0 ? ts : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveAndroidCheckTime(ts: number) {
+  try {
+    localStorage.setItem(ANDROID_CHECK_CACHE_KEY, String(ts));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function set(next: UpdateState) {
   state = next;
@@ -30,49 +78,208 @@ export function useUpdate(): UpdateState {
   );
 }
 
-let enabledPromise: Promise<boolean> | null = null;
+export async function getUpdateMode(): Promise<UpdateMode> {
+  if (!isTauriRuntime()) return 'off';
+  const info = await getAppPlatformInfo();
+  if (info.os === 'android') return 'android';
+  if (info.desktopUpdaterOn) return 'desktop';
+  return 'off';
+}
 
 export async function isUpdaterEnabled(): Promise<boolean> {
-  if (!isTauriRuntime()) return false;
-  enabledPromise ??= (async () => {
-    try {
-      const { invoke } = await import('@tauri-apps/api/core');
-      return await invoke<boolean>('updates_on');
-    } catch {
-      return false;
-    }
-  })();
-  return enabledPromise;
+  return (await getUpdateMode()) !== 'off';
 }
 
 export async function refreshUpdaterAvailability(): Promise<boolean> {
-  const on = await isUpdaterEnabled();
-  if (!on) {
+  const mode = await getUpdateMode();
+  if (mode === 'off') {
     set({ phase: 'off' });
+    return false;
   }
-  return on;
+  if (state.phase === 'off') {
+    set({ phase: 'idle', checkedAt: mode === 'android' ? getSavedAndroidCheckTime() : null });
+  }
+  return true;
 }
 
 const failureMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-export async function checkForUpdate(): Promise<Update | null> {
-  if (!(await isUpdaterEnabled())) {
+function normalizeVersion(raw: string): string {
+  return raw.trim().replace(/^v/i, '');
+}
+
+function compareSemver(aRaw: string, bRaw: string): number {
+  const aClean = normalizeVersion(aRaw).split(/[+-]/)[0];
+  const bClean = normalizeVersion(bRaw).split(/[+-]/)[0];
+  const aParts = aClean.split('.').map((p) => Number.parseInt(p, 10) || 0);
+  const bParts = bClean.split('.').map((p) => Number.parseInt(p, 10) || 0);
+  const len = Math.max(aParts.length, bParts.length, 3);
+  for (let i = 0; i < len; i += 1) {
+    const av = aParts[i] ?? 0;
+    const bv = bParts[i] ?? 0;
+    if (av !== bv) return av > bv ? 1 : -1;
+  }
+  return 0;
+}
+
+interface GitHubAsset {
+  name?: string;
+  browser_download_url?: string;
+}
+
+interface GitHubReleaseResponse {
+  tag_name?: string;
+  name?: string;
+  body?: string;
+  html_url?: string;
+  assets?: GitHubAsset[];
+}
+
+function pickBestApkAsset(assets: GitHubAsset[] | undefined, deviceAbi: string): GitHubAsset | null {
+  const apks = (assets ?? []).filter(
+    (a) =>
+      typeof a.name === 'string' &&
+      a.name.toLowerCase().endsWith('.apk') &&
+      typeof a.browser_download_url === 'string' &&
+      a.browser_download_url.startsWith('https://')
+  );
+  if (apks.length === 0) return null;
+
+  const signed = apks.filter((a) => !a.name!.toLowerCase().includes('unsigned'));
+  const pool = signed.length > 0 ? signed : apks;
+  const abi = deviceAbi.toLowerCase();
+
+  if (abi.includes('arm64') || abi.includes('aarch64')) {
+    const match = pool.find((a) => /arm64|aarch64/i.test(a.name!));
+    if (match) return match;
+  } else if (abi.includes('armeabi')) {
+    const match = pool.find((a) => /armv7|armeabi/i.test(a.name!));
+    if (match) return match;
+  } else if (abi.includes('x86_64')) {
+    const match = pool.find((a) => /x86_64|x64/i.test(a.name!));
+    if (match) return match;
+  }
+
+  return pool.find((a) => /universal/i.test(a.name!)) ?? pool[0];
+}
+
+async function fetchLatestAndroidRelease(currentVersion: string): Promise<AndroidReleaseCandidate | null> {
+  const abi = getAndroidBridge()?.getDeviceAbi?.() ?? '';
+  let apiError: Error | null = null;
+
+  try {
+    const res = await fetch(GITHUB_RELEASES_LATEST_API, {
+      headers: { Accept: 'application/vnd.github+json' },
+      cache: 'no-store',
+    });
+
+    if (res.ok) {
+      const data = (await res.json()) as GitHubReleaseResponse;
+      const latestVer = normalizeVersion(data.tag_name || data.name || '');
+      if (!latestVer) {
+        throw new Error('Latest release tag is missing');
+      }
+      if (compareSemver(latestVer, currentVersion) <= 0) {
+        return null;
+      }
+      const apk = pickBestApkAsset(data.assets, abi);
+      return {
+        version: latestVer,
+        notes: (data.body || '').trim(),
+        downloadUrl: apk?.browser_download_url ?? null,
+        releaseUrl: data.html_url || 'https://github.com/Sufiyan-Shiraj/drama-website/releases/latest',
+        assetName: apk?.name ?? null,
+      };
+    }
+
+    if (res.status === 404) {
+      return null;
+    }
+    apiError = new Error(`GitHub Releases responded with HTTP ${res.status}`);
+  } catch (err) {
+    apiError = err instanceof Error ? err : new Error(String(err));
+  }
+
+  // Fallback to GitHub CDN updater JSON if REST API is rate-limited
+  try {
+    const fallbackRes = await fetch(UPDATER_LATEST_JSON_URL, { cache: 'no-store' });
+    if (fallbackRes.ok) {
+      const json = (await fallbackRes.json()) as { version?: string; notes?: string };
+      const latestVer = normalizeVersion(json.version || '');
+      if (!latestVer || compareSemver(latestVer, currentVersion) <= 0) {
+        return null;
+      }
+      return {
+        version: latestVer,
+        notes: (json.notes || '').trim(),
+        downloadUrl: null,
+        releaseUrl: 'https://github.com/Sufiyan-Shiraj/drama-website/releases/latest',
+        assetName: null,
+      };
+    }
+  } catch {
+    // Throw primary error below
+  }
+
+  throw apiError ?? new Error('Could not check GitHub Releases');
+}
+
+export async function checkForUpdate(options: { automatic?: boolean } = {}): Promise<Update | null> {
+  const mode = await getUpdateMode();
+  if (mode === 'off') {
     set({ phase: 'off' });
     return null;
   }
+
   if (
     state.phase === 'checking' ||
     state.phase === 'downloading' ||
+    state.phase === 'installing' ||
     state.phase === 'restarting'
   ) {
     return null;
   }
 
+  if (mode === 'android' && options.automatic) {
+    const lastChecked = getSavedAndroidCheckTime();
+    if (lastChecked && Date.now() - lastChecked < AUTO_CHECK_COOLDOWN_MS) {
+      return null;
+    }
+  }
+
   set({ phase: 'checking' });
+
+  if (mode === 'android') {
+    try {
+      const { getVersion } = await import('@tauri-apps/api/app');
+      const currentVersion = await getVersion().catch(() => '0.1.0');
+      const candidate = await fetchLatestAndroidRelease(currentVersion);
+      const now = Date.now();
+      saveAndroidCheckTime(now);
+      pendingAndroidCandidate = candidate;
+      if (candidate) {
+        set({
+          phase: 'available',
+          version: candidate.version,
+          notes: candidate.notes,
+          later: false,
+          downloadUrl: candidate.downloadUrl,
+          releaseUrl: candidate.releaseUrl,
+          assetName: candidate.assetName,
+        });
+      } else {
+        set({ phase: 'idle', checkedAt: now });
+      }
+    } catch (err) {
+      set({ phase: 'failed', message: failureMessage(err), version: null });
+    }
+    return null;
+  }
+
   try {
     const { check } = await import('@tauri-apps/plugin-updater');
     const update = await check();
-    pending = update;
+    pendingDesktopUpdate = update;
     if (update) {
       set({
         phase: 'available',
@@ -91,7 +298,74 @@ export async function checkForUpdate(): Promise<Update | null> {
 }
 
 export async function installUpdate(): Promise<void> {
-  const update = pending;
+  const mode = await getUpdateMode();
+
+  if (mode === 'android') {
+    const candidate = pendingAndroidCandidate;
+    if (!candidate) return;
+
+    if (!candidate.downloadUrl) {
+      if (candidate.releaseUrl) {
+        await platform.openExternalUrl(candidate.releaseUrl);
+      }
+      return;
+    }
+
+    const bridge = getAndroidBridge();
+    if (!bridge?.downloadAndInstallApk) {
+      await platform.openExternalUrl(candidate.downloadUrl);
+      return;
+    }
+
+    const win = window as unknown as {
+      __onAndroidUpdateEvent?: (
+        event: string,
+        done: number,
+        total: number,
+        message: string
+      ) => void;
+    };
+
+    win.__onAndroidUpdateEvent = (event, done, total, message) => {
+      if (event === 'progress') {
+        set({
+          phase: 'downloading',
+          version: candidate.version,
+          done: Number(done) || 0,
+          total: total > 0 ? Number(total) : null,
+        });
+      } else if (event === 'needs-permission') {
+        set({
+          phase: 'needs-permission',
+          version: candidate.version,
+          message:
+            message ||
+            'Allow "Install unknown apps" for Drama Ranking, then return here to install.',
+        });
+      } else if (event === 'installer-launched') {
+        set({
+          phase: 'installing',
+          version: candidate.version,
+          releaseUrl: candidate.releaseUrl,
+        });
+      } else if (event === 'error') {
+        set({
+          phase: 'failed',
+          message: message || 'Could not download Android APK',
+          version: candidate.version,
+        });
+      }
+    };
+
+    set({ phase: 'downloading', version: candidate.version, done: 0, total: null });
+    bridge.downloadAndInstallApk(
+      candidate.downloadUrl,
+      candidate.assetName || `Drama-Ranking-${candidate.version}.apk`
+    );
+    return;
+  }
+
+  const update = pendingDesktopUpdate;
   if (!update) return;
 
   const version = update.version;
@@ -117,11 +391,23 @@ export async function installUpdate(): Promise<void> {
   }
 }
 
+export async function retryAndroidInstall(): Promise<void> {
+  const bridge = getAndroidBridge();
+  if (bridge?.installPendingApk?.()) {
+    return;
+  }
+  await installUpdate();
+}
+
 export function dismissUpdateOffer() {
   if (state.phase === 'available') {
     set({ ...state, later: true });
-  } else if (state.phase === 'failed') {
-    set({ phase: 'idle', checkedAt: null });
+  } else if (
+    state.phase === 'failed' ||
+    state.phase === 'needs-permission' ||
+    state.phase === 'installing'
+  ) {
+    set({ phase: 'idle', checkedAt: getSavedAndroidCheckTime() });
   }
 }
 

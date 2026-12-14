@@ -401,7 +401,7 @@ export function DramaDetailContent({
         ) : null}
       </div>
 
-      <div className="px-6 pb-12 pt-3 sm:px-8">
+      <div className="px-4 pb-12 pt-3 sm:px-8">
         {errorMsg ? (
           <div className="mb-4 border-l-2 border-rose-500 bg-rose-500/15 px-3 py-2 text-xs text-rose-300">
             {errorMsg}
@@ -595,7 +595,7 @@ export function DramaDetailContent({
             className="mt-8 flex items-center justify-between border-t pt-5"
           >
             {confirmDelete ? (
-              <div className="flex w-full items-center justify-between rounded bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-rose-500/15 px-3 py-2 text-xs text-rose-200 w-full">
                 <span>Permanently delete &ldquo;{drama.title}&rdquo;?</span>
                 <div className="flex items-center gap-3">
                   <button

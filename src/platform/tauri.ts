@@ -6,9 +6,59 @@ interface TauriInternals {
   invoke: <T = unknown>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
 }
 
+export interface AppPlatformInfo {
+  os: string;
+  isMobile: boolean;
+  desktopUpdaterOn: boolean;
+}
+
+export interface DramaAndroidBridgeApi {
+  getSafeAreaInsets?: () => string;
+  setSystemBarLight?: (isLight: boolean) => void;
+  getDeviceAbi?: () => string;
+  canInstallPackages?: () => boolean;
+  openInstallPermissionSettings?: () => void;
+  installPendingApk?: () => boolean;
+  downloadAndInstallApk?: (url: string, fileName: string) => void;
+}
+
+export function getAndroidBridge(): DramaAndroidBridgeApi | null {
+  if (typeof window === 'undefined') return null;
+  const win = window as unknown as { DramaAndroidBridge?: DramaAndroidBridgeApi };
+  return win.DramaAndroidBridge ?? null;
+}
+
 function getTauriInvoke(): TauriInternals['invoke'] | null {
   const win = window as unknown as { __TAURI_INTERNALS__?: TauriInternals };
   return win.__TAURI_INTERNALS__?.invoke ?? null;
+}
+
+let cachedPlatformInfo: Promise<AppPlatformInfo> | null = null;
+
+export function getAppPlatformInfo(): Promise<AppPlatformInfo> {
+  cachedPlatformInfo ??= (async () => {
+    const invoke = getTauriInvoke();
+    if (!invoke) {
+      return { os: 'web', isMobile: false, desktopUpdaterOn: false };
+    }
+    try {
+      return await invoke<AppPlatformInfo>('app_platform_info');
+    } catch {
+      const isAndroid = typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
+      let desktopUpdaterOn = false;
+      try {
+        desktopUpdaterOn = !isAndroid && (await invoke<boolean>('updates_on'));
+      } catch {
+        desktopUpdaterOn = false;
+      }
+      return {
+        os: isAndroid ? 'android' : 'desktop',
+        isMobile: isAndroid,
+        desktopUpdaterOn,
+      };
+    }
+  })();
+  return cachedPlatformInfo;
 }
 
 function parseExtensionsFromAccept(accept: string): string[] {

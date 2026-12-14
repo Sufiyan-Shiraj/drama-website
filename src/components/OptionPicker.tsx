@@ -131,7 +131,7 @@ export function OptionPicker({
             borderColor: 'var(--divider-strong)',
             color: 'var(--text-primary)',
           }}
-          className="animate-popover absolute left-0 z-50 mt-1.5 w-72 max-w-[calc(100vw-3rem)] rounded-2xl border shadow-2xl"
+          className="animate-popover absolute left-0 z-50 mt-1.5 w-72 max-w-[calc(100vw-2rem)] rounded-2xl border shadow-2xl"
         >
           <div style={{ borderColor: 'var(--divider)' }} className="border-b p-2">
             <input

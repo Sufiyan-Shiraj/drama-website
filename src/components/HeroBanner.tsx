@@ -78,6 +78,14 @@ export function HeroBanner({
           />
         ) : null}
 
+        {/* Subtle top scrim so status bar icons remain legible over bright photos */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-20"
+          style={{
+            background: 'linear-gradient(to bottom, rgba(6, 16, 18, 0.55) 0%, transparent 100%)',
+          }}
+        />
+
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0 h-32"
           style={{
@@ -86,7 +94,13 @@ export function HeroBanner({
         />
 
         {isOwner ? (
-          <div className="absolute right-4 top-4 z-20 flex flex-wrap items-center gap-2 opacity-95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+          <div
+            style={{
+              top: 'calc(var(--safe-top) + 0.625rem)',
+              right: 'calc(var(--safe-right) + 0.75rem)',
+            }}
+            className="absolute z-20 flex flex-wrap items-center justify-end gap-1.5 opacity-95 transition-opacity sm:gap-2 sm:opacity-0 sm:group-hover:opacity-100"
+          >
             <button
               type="button"
               disabled={saving}
@@ -96,10 +110,10 @@ export function HeroBanner({
                 color: 'var(--text-primary)',
                 borderColor: 'var(--divider-strong)',
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium shadow-sm hover:opacity-90"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm backdrop-blur-md hover:opacity-90"
             >
               <ImagePlus style={{ color: 'var(--accent)' }} className="h-3.5 w-3.5" />
-              {saving ? 'Uploading...' : 'Change banner'}
+              <span>{saving ? 'Uploading...' : 'Change banner'}</span>
             </button>
             <button
               type="button"
@@ -112,10 +126,10 @@ export function HeroBanner({
                 color: 'var(--text-primary)',
                 borderColor: 'var(--divider-strong)',
               }}
-              className="inline-flex items-center gap-1 rounded-full border px-3 py-1.5 text-xs shadow-sm hover:opacity-90"
+              className="inline-flex min-h-[34px] items-center gap-1 rounded-full border px-2.5 py-1.5 text-xs shadow-sm backdrop-blur-md hover:opacity-90"
             >
               <LinkIcon className="h-3.5 w-3.5" />
-              URL
+              <span>URL</span>
             </button>
             <button
               type="button"
@@ -128,8 +142,9 @@ export function HeroBanner({
                 color: 'var(--text-primary)',
                 borderColor: 'var(--divider-strong)',
               }}
-              className="inline-flex items-center gap-1 rounded-full border p-1.5 text-xs shadow-sm hover:opacity-90"
+              className="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-full border p-1.5 text-xs shadow-sm backdrop-blur-md hover:opacity-90"
               title="Adjust vertical focal point"
+              aria-label="Adjust vertical focal point"
             >
               <MoveVertical className="h-3.5 w-3.5" />
             </button>
@@ -139,17 +154,17 @@ export function HeroBanner({
 
       {/* Clear, high-contrast Masthead Strip directly beneath the banner */}
       <div className="mx-auto max-w-[1440px] px-4 pb-4 pt-1 sm:px-8 md:px-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-4">
+          <div className="min-w-0">
             <h1
               style={{ color: 'var(--text-primary)' }}
-              className="font-display text-3xl font-bold tracking-tight sm:text-5xl"
+              className="font-display text-[28px] font-bold leading-tight tracking-tight sm:text-5xl"
             >
               Drama Ranking
             </h1>
             <div
               style={{ color: 'var(--text-muted)' }}
-              className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-num text-xs font-medium uppercase tracking-wider"
+              className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono-num text-[11px] font-medium uppercase tracking-wider sm:gap-x-3 sm:text-xs"
             >
               <span>{finishedCount} Watched</span>
               <span style={{ color: 'var(--accent)' }}>/</span>
@@ -160,26 +175,34 @@ export function HeroBanner({
                 <span style={{ color: 'var(--accent)' }}>· Offline cache</span>
               ) : null}
             </div>
+            {isOwner && ownerEmail ? (
+              <div
+                style={{ color: 'var(--badge-ok-text)' }}
+                className="mt-1.5 truncate font-mono-num text-[11px] font-medium sm:hidden"
+              >
+                Owner: {ownerEmail}
+              </div>
+            ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto sm:justify-end sm:gap-3">
             <Link
               to="/journey"
               style={{
                 backgroundColor: 'var(--accent)',
                 color: 'var(--accent-contrast)',
               }}
-              className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold shadow-sm transition hover:scale-[1.02] hover:opacity-90"
+              className="inline-flex min-h-[36px] items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold shadow-sm transition hover:scale-[1.02] hover:opacity-90"
             >
               <Compass className="h-3.5 w-3.5" />
               <span>Start Journey</span>
             </Link>
 
             {isOwner && ownerEmail ? (
-              <div className="flex flex-wrap items-center gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2 text-xs sm:gap-3">
                 <span
                   style={{ color: 'var(--badge-ok-text)' }}
-                  className="font-mono-num font-medium"
+                  className="hidden font-mono-num font-medium sm:inline"
                 >
                   Owner: {ownerEmail}
                 </span>
@@ -188,11 +211,12 @@ export function HeroBanner({
                   style={{
                     color: 'var(--text-primary)',
                     borderColor: 'var(--divider-strong)',
+                    backgroundColor: 'var(--surface-hover)',
                   }}
-                  className="inline-flex items-center gap-1 border-b pb-0.5 hover:opacity-80"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium hover:opacity-80 sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent sm:px-0 sm:py-0 sm:pb-0.5 sm:font-normal"
                 >
                   <Settings className="h-3.5 w-3.5" />
-                  Settings
+                  <span>Settings</span>
                 </Link>
                 <button
                   type="button"
@@ -200,11 +224,12 @@ export function HeroBanner({
                   style={{
                     color: 'var(--text-primary)',
                     borderColor: 'var(--divider-strong)',
+                    backgroundColor: 'var(--surface-hover)',
                   }}
-                  className="inline-flex items-center gap-1 border-b pb-0.5 hover:opacity-80"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium hover:opacity-80 sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent sm:px-0 sm:py-0 sm:pb-0.5 sm:font-normal"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  Sign out
+                  <span>Sign out</span>
                 </button>
               </div>
             ) : isTauriRuntime() ? (
@@ -216,10 +241,10 @@ export function HeroBanner({
                     backgroundColor: 'var(--surface-hover)',
                     color: 'var(--text-primary)',
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium hover:opacity-85"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-medium hover:opacity-85 sm:min-h-0 sm:px-3 sm:py-1"
                 >
                   <LogIn style={{ color: 'var(--accent)' }} className="h-3.5 w-3.5" />
-                  Sign in
+                  <span>Sign in</span>
                 </Link>
                 <Link
                   to="/settings"
@@ -227,10 +252,10 @@ export function HeroBanner({
                     borderColor: 'var(--divider-strong)',
                     color: 'var(--text-secondary)',
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium hover:opacity-85"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-medium hover:opacity-85 sm:min-h-0 sm:px-3 sm:py-1"
                 >
                   <Settings className="h-3.5 w-3.5" />
-                  Settings
+                  <span>Settings</span>
                 </Link>
               </div>
             ) : null}
@@ -252,13 +277,13 @@ export function HeroBanner({
                 onChange={(e) => setUrlDraft(e.target.value)}
                 placeholder="Paste banner image URL (https://...)"
                 style={{ color: 'var(--text-primary)', borderColor: 'var(--divider-strong)' }}
-                className="min-w-[220px] flex-1 border-b bg-transparent px-2 py-1 text-xs focus:outline-none"
+                className="min-h-[36px] min-w-[200px] flex-1 border-b bg-transparent px-2 py-1 text-xs focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={saving}
                 style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                className="rounded-lg px-3.5 py-1.5 text-xs font-semibold"
+                className="min-h-[34px] rounded-lg px-3.5 py-1.5 text-xs font-semibold"
               >
                 Apply
               </button>

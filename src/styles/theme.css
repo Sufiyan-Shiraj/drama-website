@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+:root {
+  --safe-top: max(env(safe-area-inset-top, 0px), var(--native-safe-top, 0px));
+  --safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--native-safe-bottom, 0px));
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--native-safe-left, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--native-safe-right, 0px));
+}
+
 :root,
 [data-theme="jade"] {
   color-scheme: dark;
@@ -348,6 +355,15 @@ a {
 
 .row-hover-tint:hover {
   background-color: var(--surface-hover);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Smooth entry animations */

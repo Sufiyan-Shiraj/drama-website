@@ -54,7 +54,7 @@ export function SortPopover({
         borderColor: 'var(--divider-strong)',
         color: 'var(--text-primary)',
       }}
-      className="animate-popover absolute right-0 z-40 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border p-3.5 shadow-2xl"
+      className="animate-popover fixed inset-x-3 bottom-[calc(var(--safe-bottom)+0.75rem)] z-50 max-h-[75dvh] overflow-y-auto rounded-2xl border p-4 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:max-h-none md:w-80 md:p-3.5"
     >
       <div className="mb-2.5 flex items-center justify-between">
         <span
@@ -190,7 +190,7 @@ export function GroupPopover({
         borderColor: 'var(--divider-strong)',
         color: 'var(--text-primary)',
       }}
-      className="animate-popover absolute right-0 z-40 mt-2 w-60 max-w-[calc(100vw-2rem)] rounded-2xl border p-3 shadow-2xl"
+      className="animate-popover fixed inset-x-3 bottom-[calc(var(--safe-bottom)+0.75rem)] z-50 max-h-[75dvh] overflow-y-auto rounded-2xl border p-4 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:max-h-none md:w-60 md:p-3"
     >
       <div className="mb-2 flex items-center justify-between">
         <span
@@ -626,7 +626,7 @@ export function FilterPopover({
         borderColor: 'var(--divider-strong)',
         color: 'var(--text-primary)',
       }}
-      className="animate-popover absolute right-0 z-40 mt-2 w-[30rem] max-w-[calc(100vw-2rem)] rounded-2xl border p-4 shadow-2xl"
+      className="animate-popover fixed inset-x-3 bottom-[calc(var(--safe-bottom)+0.75rem)] z-50 rounded-2xl border p-4 shadow-2xl md:absolute md:inset-x-auto md:bottom-auto md:right-0 md:top-full md:mt-2 md:w-[30rem] md:max-w-[calc(100vw-2rem)]"
     >
       <div className="mb-3 flex items-center justify-between">
         <span

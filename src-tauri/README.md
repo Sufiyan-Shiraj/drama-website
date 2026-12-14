@@ -46,3 +46,12 @@ Prerequisites on Windows:
    - Local `npm run tauri dev` builds omit `plugins.updater.pubkey`, so `updates_on` returns `false` and **Settings → Desktop Updates** cleanly notes that self-updates are inactive on unsigned dev builds.
    - Pushing a git tag like `v0.1.1` triggers `.github/workflows/release.yml`, injects `src-tauri/tauri.updates.conf.json` with `DRAMA_UPDATER_PUBKEY`, builds & signs the installer + `.sig` + `latest.json`, and uploads `latest.json` to the `updater` release feed.
    - Installed release builds click **Check for updates** → **Update & restart** (or accept the popup) to download, verify the signature, install, and relaunch into the new version.
+
+## Android APK Self-Updates & Signing
+
+Android builds cannot use `tauri-plugin-updater` (desktop-only), so on Android (`os === "android"`):
+- **Settings → App Updates** and `UpdatePromptModal` check `https://api.github.com/repos/Sufiyan-Shiraj/drama-website/releases/latest` (with CDN fallback to `updater/latest.json`) against the installed app version.
+- When a newer tagged GitHub Release attaches a signed `.apk` asset matching the device ABI (e.g. `Drama-Ranking-0.1.1-arm64.apk`), tapping **Download & install** streams the APK in-app via `DramaAndroidBridge` in `MainActivity.kt`, requests `REQUEST_INSTALL_PACKAGES` if needed, and launches Android's Package Installer via `FileProvider`.
+- **Local automatic signing:** Copy `src-tauri/gen/android/keystore.properties.example` to `src-tauri/gen/android/keystore.properties` (gitignored) and fill in your keystore path, alias, and passwords; `app/build.gradle.kts` will automatically sign `npx tauri android build --apk --target aarch64`.
+- **GitHub Actions CI signing:** Add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` in repository Actions Secrets so `.github/workflows/release.yml` automatically builds and attaches the signed `.apk` to tagged releases.
+- Make sure future Android APKs uploaded to GitHub Releases are signed with the same Android keystore so Android allows upgrading in place.

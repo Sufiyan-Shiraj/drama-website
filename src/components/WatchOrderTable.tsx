@@ -73,7 +73,7 @@ export function WatchOrderTable({
     if (liveWidths[key]) return liveWidths[key];
     if (savedWidths[key]) return savedWidths[key];
     if (key === 'title' && typeof window !== 'undefined' && window.innerWidth < 640) {
-      return 175;
+      return 185;
     }
     return DEFAULT_WIDTHS[key] || 150;
   }
@@ -164,25 +164,25 @@ export function WatchOrderTable({
                 backgroundColor: isSticky ? 'var(--surface-solid)' : undefined,
                 color: isSticky ? 'var(--text-primary)' : 'var(--text-secondary)',
               }}
-              className={`border-r px-3 py-3 align-middle text-xs ${
+              className={`border-r px-2.5 py-2.5 align-middle text-xs sm:px-3 sm:py-3 ${
                 isSticky
                   ? 'sticky left-0 z-10 font-medium shadow-[6px_0_14px_-6px_rgba(0,0,0,0.18)]'
                   : ''
               } ${!wrapCells ? 'truncate whitespace-nowrap' : ''}`}
             >
               {key === 'title' ? (
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2 sm:gap-2.5">
                   {drama.watch_order ? (
                     <span
                       style={{ color: 'var(--text-muted)' }}
-                      className="font-mono-num w-6 shrink-0 text-[11px]"
+                      className="font-mono-num w-5 shrink-0 text-[11px] sm:w-6"
                     >
                       {String(drama.watch_order).padStart(2, '0')}
                     </span>
                   ) : (
                     <span
                       style={{ color: 'var(--text-muted)' }}
-                      className="font-mono-num w-6 shrink-0 text-[11px] opacity-50"
+                      className="font-mono-num w-5 shrink-0 text-[11px] opacity-50 sm:w-6"
                     >
                       —
                     </span>
@@ -192,7 +192,7 @@ export function WatchOrderTable({
                       src={thumb}
                       alt=""
                       loading="lazy"
-                      className="h-7 w-12 shrink-0 rounded-md object-cover"
+                      className="h-6 w-10 shrink-0 rounded-md object-cover sm:h-7 sm:w-12"
                     />
                   ) : null}
                   <span className={wrapCells ? 'line-clamp-2 font-medium' : 'truncate font-medium'}>

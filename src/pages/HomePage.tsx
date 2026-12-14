@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AddPropertyModal } from '../components/AddPropertyModal';
 import { DataTransferModal } from '../components/DataTransferModal';
 import { DramaPreviewDrawer } from '../components/DramaPreviewDrawer';
@@ -17,6 +17,7 @@ import {
   searchDramas,
   sortDramas,
 } from '../lib/viewEngine';
+import { getAndroidBridge } from '../platform/tauri';
 
 export function HomePage() {
   const { isOwner, user, signOut } = useAuth();
@@ -65,6 +66,35 @@ export function HomePage() {
   const [addPropertyOpen, setAddPropertyOpen] = useState(false);
   const [dataModalOpen, setDataModalOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [toolbarPinned, setToolbarPinned] = useState(false);
+  const toolbarSentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const checkPinned = () => {
+      const el = toolbarSentinelRef.current;
+      if (!el) return;
+      const rawTop = getComputedStyle(document.documentElement)
+        .getPropertyValue('--safe-top')
+        .trim();
+      const safeTop = Number.parseFloat(rawTop) || 0;
+      const pinned = el.getBoundingClientRect().top <= safeTop + 2;
+      setToolbarPinned((prev) => (prev === pinned ? prev : pinned));
+    };
+    checkPinned();
+    window.addEventListener('scroll', checkPinned, { passive: true });
+    window.addEventListener('resize', checkPinned, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', checkPinned);
+      window.removeEventListener('resize', checkPinned);
+    };
+  }, []);
+
+  useEffect(() => {
+    getAndroidBridge()?.setSystemBarLight?.(palette === 'matcha' && toolbarPinned);
+    return () => {
+      getAndroidBridge()?.setSystemBarLight?.(palette === 'matcha');
+    };
+  }, [palette, toolbarPinned]);
 
   const activeView = useMemo(
     () =>
@@ -146,6 +176,15 @@ export function HomePage() {
 
   return (
     <div className="theme-canvas min-h-screen">
+      <div
+        style={{
+          height: 'var(--safe-top)',
+          backgroundColor: toolbarPinned ? 'var(--surface-solid)' : 'transparent',
+        }}
+        className="pointer-events-none fixed inset-x-0 top-0 z-40 transition-colors duration-200"
+        aria-hidden="true"
+      />
+
       <HeroBanner
         banner={banner}
         isOwner={isOwner}
@@ -157,6 +196,8 @@ export function HomePage() {
         onUpdateBanner={updateBanner}
         onSignOut={signOut}
       />
+
+      <div ref={toolbarSentinelRef} className="h-px w-full" aria-hidden="true" />
 
       <ViewToolbar
         views={views}
@@ -189,7 +230,10 @@ export function HomePage() {
         onOpenDataModal={() => setDataModalOpen(true)}
       />
 
-      <main className="mx-auto max-w-[1440px] px-4 pb-24 pt-4 sm:px-8 md:px-12">
+      <main
+        style={{ paddingBottom: 'calc(var(--safe-bottom) + 6rem)' }}
+        className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-8 sm:pt-4 md:px-12"
+      >
         {error || actionError ? (
           <div className="mt-4 border-l-2 border-rose-500 bg-rose-500/10 px-4 py-3 text-sm text-rose-400">
             {error || actionError}

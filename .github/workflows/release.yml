@@ -1,11 +1,17 @@
-name: Release Desktop App
+name: Release App
 
-# Builds signed Tauri desktop installers and publishes GitHub Releases + the updater feed
-# (`releases/download/updater/latest.json`) following the wisp-launcher release pattern.
+# Builds signed Tauri desktop installers + updater feed (`releases/download/updater/latest.json`)
+# and, when Android signing secrets are configured, a signed Android APK (`arm64-v8a`).
 #
-# Required GitHub repository setup for self-updating builds:
+# Required GitHub repository setup for self-updating desktop builds:
 #   Variable: DRAMA_UPDATER_PUBKEY  (public key from `npx tauri signer generate`)
 #   Secret:   TAURI_SIGNING_PRIVATE_KEY (and optional TAURI_SIGNING_PRIVATE_KEY_PASSWORD)
+#
+# Optional GitHub repository secrets for signed Android APK releases:
+#   ANDROID_KEYSTORE_BASE64   (base64-encoded .jks keystore file)
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD
 #
 # Push a tag like `v0.1.1` (or run manually via workflow_dispatch) to build.
 
@@ -15,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       builds:
-        description: 'Builds to run (space-separated, blank for all): windows-x64 macos-arm64 macos-x64 linux-x64'
+        description: 'Builds to run (space-separated, blank for all): windows-x64 macos-arm64 macos-x64 linux-x64 android-arm64'
         required: false
         default: 'windows-x64'
 
@@ -32,6 +38,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
+      has_desktop: ${{ steps.pick.outputs.has_desktop }}
+      run_android: ${{ steps.pick.outputs.run_android }}
     steps:
       - name: Pick builds
         id: pick
@@ -46,15 +54,27 @@ jobs:
             {"name": "linux-x64", "os": "ubuntu-22.04", "target": "x86_64-unknown-linux-gnu", "args": "--target x86_64-unknown-linux-gnu"}
           ]'
           picked=$(jq -c --arg only "$ONLY" '[.[] | . as $build | select($only == "" or ($only | split(" ") | any(. == $build.name)))]' <<< "$all")
-          if [ "$picked" = "[]" ]; then
+          if [ -z "$ONLY" ] || grep -qw "android-arm64" <<< "$ONLY"; then
+            run_android=true
+          else
+            run_android=false
+          fi
+          if [ "$picked" = "[]" ] && [ "$run_android" = "false" ]; then
             echo "Unknown build target in: $ONLY" >&2
             exit 1
           fi
+          if [ "$picked" = "[]" ]; then
+            echo "has_desktop=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_desktop=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "run_android=$run_android" >> "$GITHUB_OUTPUT"
           echo "matrix={\"include\":$picked}" >> "$GITHUB_OUTPUT"
 
   build:
     name: Build (${{ matrix.name }})
     needs: plan
+    if: needs.plan.outputs.has_desktop == 'true'
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
@@ -116,19 +136,151 @@ jobs:
           prerelease: false
           includeUpdaterJson: ${{ vars.DRAMA_UPDATER_PUBKEY != '' }}
 
+  build-android:
+    name: Build (android-arm64)
+    needs: plan
+    if: needs.plan.outputs.run_android == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      has_apk: ${{ steps.check.outputs.ready }}
+      apk_name: ${{ steps.package.outputs.apk_name }}
+    steps:
+      - name: Check Android signing secrets
+        id: check
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Android APK build: add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD secrets to enable."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.ready == 'true'
+
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+        if: steps.check.outputs.ready == 'true'
+
+      - name: Install Android SDK 37 & NDK 29
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-37.0" "build-tools;37.0.0" "ndk;29.0.14206865"
+          echo "NDK_HOME=${ANDROID_HOME}/ndk/29.0.14206865" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.check.outputs.ready == 'true'
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        if: steps.check.outputs.ready == 'true'
+        with:
+          workspaces: src-tauri
+          key: aarch64-linux-android
+
+      - name: Install frontend dependencies
+        if: steps.check.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Configure Android release keystore
+        if: steps.check.outputs.ready == 'true'
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.jks"
+          cat > src-tauri/gen/android/keystore.properties <<EOF
+          storeFile=${RUNNER_TEMP}/release.jks
+          storePassword=${KEYSTORE_PASS}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PASS}
+          EOF
+
+      - name: Build signed Android APK (arm64)
+        if: steps.check.outputs.ready == 'true'
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_OWNER_EMAIL: ${{ vars.VITE_OWNER_EMAIL }}
+        run: |
+          chmod +x src-tauri/gen/android/gradlew
+          npx tauri android build --apk --target aarch64 --ci
+
+      - name: Prepare APK artifact
+        id: package
+        if: steps.check.outputs.ready == 'true'
+        shell: bash
+        run: |
+          VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          APK_NAME="Drama-Ranking-${VER}-arm64.apk"
+          mkdir -p android-dist
+          SIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*release.apk" ! -name "*unsigned*" | head -n 1)
+          if [ -z "$SIGNED_APK" ]; then
+            echo "Signed APK not found under build outputs" >&2
+            exit 1
+          fi
+          cp "$SIGNED_APK" "android-dist/${APK_NAME}"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.ready == 'true'
+        with:
+          name: android-apk
+          path: android-dist/*.apk
+          if-no-files-found: error
+
   publish:
     name: Publish release & updater feed
-    needs: build
-    if: github.ref_type == 'tag'
+    needs: [build, build-android]
+    if: always() && github.ref_type == 'tag' && (needs.build.result == 'success' || needs.build.result == 'skipped') && (needs.build-android.result == 'success' || needs.build-android.result == 'skipped') && (needs.build.result == 'success' || needs.build-android.result == 'success')
     runs-on: ubuntu-latest
     steps:
+      - name: Download Android APK artifact
+        if: needs.build-android.outputs.has_apk == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: android-apk
+          path: android-dist
+
+      - name: Upload Android APK to release
+        if: needs.build-android.outputs.has_apk == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "Drama Ranking $GITHUB_REF_NAME"
+          fi
+          gh release upload "$GITHUB_REF_NAME" android-dist/*.apk --repo "$GITHUB_REPOSITORY" --clobber
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false
 
       - name: Publish updater latest.json
-        if: vars.DRAMA_UPDATER_PUBKEY != ''
+        if: vars.DRAMA_UPDATER_PUBKEY != '' && needs.build.result == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

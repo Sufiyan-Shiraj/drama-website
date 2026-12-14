@@ -16,6 +16,8 @@ export function LoginPage() {
   const [completingUrl, setCompletingUrl] = useState(false);
 
   const isTauri = isTauriRuntime();
+  const isAndroid =
+    isTauri && typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent);
 
   async function handleGoogleLogin() {
     setLocalError(null);
@@ -47,7 +49,13 @@ export function LoginPage() {
   const displayError = localError || authError;
 
   return (
-    <div className="theme-canvas flex min-h-screen items-center justify-center px-4 py-10">
+    <div
+      style={{
+        paddingTop: 'calc(var(--safe-top) + 1.5rem)',
+        paddingBottom: 'calc(var(--safe-bottom) + 1.5rem)',
+      }}
+      className="theme-canvas flex min-h-screen items-center justify-center px-4"
+    >
       <div
         style={{
           backgroundColor: 'var(--surface-elevated)',
@@ -67,7 +75,7 @@ export function LoginPage() {
             <div>
               <h1 className="font-display text-xl font-bold">Drama Ranking</h1>
               <p style={{ color: 'var(--text-muted)' }} className="text-xs">
-                Owner access {isTauri ? '· Desktop' : ''}
+                Owner access {isTauri ? (isAndroid ? '· Android' : '· Desktop') : ''}
               </p>
             </div>
           </div>

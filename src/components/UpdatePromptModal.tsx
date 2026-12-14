@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpCircle, RefreshCw, X } from 'lucide-react';
+import { ArrowUpCircle, ExternalLink, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import { isTauriRuntime } from '../platform';
+import { getAppPlatformInfo } from '../platform/tauri';
 import {
   checkForUpdate,
   dismissUpdateOffer,
   formatBytes,
   installUpdate,
+  retryAndroidInstall,
   useUpdate,
 } from '../state/updates';
 
@@ -39,11 +41,21 @@ export function UpdatePromptModal() {
   const isTauri = isTauriRuntime();
   const update = useUpdate();
   const [snoozedBump, setSnoozedBump] = useState(0);
+  const [isAndroid, setIsAndroid] = useState(
+    () => typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
+  );
 
   useEffect(() => {
     if (!isTauri) return;
-    const initial = window.setTimeout(() => void checkForUpdate(), 8000);
-    const interval = window.setInterval(() => void checkForUpdate(), CHECK_INTERVAL_MS);
+    getAppPlatformInfo()
+      .then((info) => setIsAndroid(info.os === 'android'))
+      .catch(() => {});
+
+    const initial = window.setTimeout(() => void checkForUpdate({ automatic: true }), 8000);
+    const interval = window.setInterval(
+      () => void checkForUpdate({ automatic: true }),
+      CHECK_INTERVAL_MS
+    );
     return () => {
       window.clearTimeout(initial);
       window.clearInterval(interval);
@@ -55,6 +67,8 @@ export function UpdatePromptModal() {
   const show =
     update.phase === 'downloading' ||
     update.phase === 'restarting' ||
+    update.phase === 'needs-permission' ||
+    update.phase === 'installing' ||
     (update.phase === 'available' && !update.later && !isSnoozed(update.version));
 
   if (!show) return null;
@@ -71,15 +85,23 @@ export function UpdatePromptModal() {
 
   function handleLater() {
     if (busy) return;
-    saveSnooze(version);
-    setSnoozedBump((n) => n + 1);
+    if (update.phase === 'available') {
+      saveSnooze(version);
+      setSnoozedBump((n) => n + 1);
+    }
     dismissUpdateOffer();
   }
 
+  const hasDirectApk = update.phase === 'available' ? Boolean(update.downloadUrl) : true;
+
   return (
     <div
-      style={{ backgroundColor: 'rgba(6, 15, 16, 0.65)' }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{
+        backgroundColor: 'rgba(6, 15, 16, 0.65)',
+        paddingTop: 'calc(var(--safe-top) + 1rem)',
+        paddingBottom: 'calc(var(--safe-bottom) + 1rem)',
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center px-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="update-dialog-title"
@@ -98,18 +120,34 @@ export function UpdatePromptModal() {
               style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
             >
-              <ArrowUpCircle className="h-5 w-5" />
+              {update.phase === 'needs-permission' ? (
+                <ShieldAlert className="h-5 w-5" />
+              ) : (
+                <ArrowUpCircle className="h-5 w-5" />
+              )}
             </div>
             <div>
               <h2 id="update-dialog-title" className="font-display text-lg font-bold">
                 {update.phase === 'restarting'
                   ? 'Restarting on the new version...'
-                  : `Drama Ranking v${version} is ready`}
+                  : update.phase === 'installing'
+                    ? `Install Drama Ranking v${version}`
+                    : update.phase === 'needs-permission'
+                      ? 'Permission required to install'
+                      : `Drama Ranking v${version} is ready`}
               </h2>
               <p style={{ color: 'var(--text-muted)' }} className="text-xs">
                 {busy
-                  ? 'Downloading and installing in place.'
-                  : 'A newer desktop build is available.'}
+                  ? isAndroid
+                    ? 'Downloading Android update package...'
+                    : 'Downloading and installing in place.'
+                  : update.phase === 'needs-permission'
+                    ? 'Enable "Install unknown apps" for Drama Ranking.'
+                    : update.phase === 'installing'
+                      ? 'Confirm the update in Android’s package installer.'
+                      : isAndroid
+                        ? 'A newer Android release is available.'
+                        : 'A newer desktop build is available.'}
               </p>
             </div>
           </div>
@@ -118,7 +156,7 @@ export function UpdatePromptModal() {
               type="button"
               onClick={handleLater}
               style={{ color: 'var(--text-muted)' }}
-              className="rounded-lg p-1 hover:opacity-80"
+              className="rounded-lg p-1.5 hover:opacity-80"
               aria-label="Remind me later"
             >
               <X className="h-4 w-4" />
@@ -136,6 +174,19 @@ export function UpdatePromptModal() {
             className="mt-4 max-h-44 overflow-y-auto whitespace-pre-wrap rounded-xl border p-3 text-xs leading-relaxed"
           >
             {update.notes}
+          </div>
+        ) : null}
+
+        {update.phase === 'needs-permission' ? (
+          <div
+            style={{
+              borderColor: 'var(--divider)',
+              backgroundColor: 'var(--surface-hover)',
+              color: 'var(--text-secondary)',
+            }}
+            className="mt-4 rounded-xl border p-3 text-xs leading-relaxed"
+          >
+            {update.message}
           </div>
         ) : null}
 
@@ -163,6 +214,26 @@ export function UpdatePromptModal() {
                   : `${formatBytes(update.done)} downloaded...`}
             </p>
           </div>
+        ) : update.phase === 'needs-permission' || update.phase === 'installing' ? (
+          <div className="mt-5 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={handleLater}
+              style={{ borderColor: 'var(--divider-strong)', color: 'var(--text-secondary)' }}
+              className="rounded-full border px-4 py-1.5 text-xs font-medium hover:opacity-85"
+            >
+              Close
+            </button>
+            <button
+              type="button"
+              onClick={() => void retryAndroidInstall()}
+              style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-sm hover:opacity-90"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              {update.phase === 'needs-permission' ? 'Grant & install' : 'Open installer'}
+            </button>
+          </div>
         ) : (
           <div className="mt-5 flex items-center justify-end gap-2">
             <button
@@ -179,8 +250,24 @@ export function UpdatePromptModal() {
               style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold shadow-sm hover:opacity-90"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Update and restart
+              {isAndroid ? (
+                hasDirectApk ? (
+                  <>
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    Download &amp; install
+                  </>
+                ) : (
+                  <>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Open release
+                  </>
+                )
+              ) : (
+                <>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Update and restart
+                </>
+              )}
             </button>
           </div>
         )}

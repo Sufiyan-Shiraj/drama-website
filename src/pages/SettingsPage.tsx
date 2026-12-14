@@ -8,21 +8,27 @@ import {
   ChevronRight,
   Database,
   Download,
+  ExternalLink,
   LogOut,
   Monitor,
   Palette,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
+  Smartphone,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useDramaStore } from '../hooks/useDramaStore';
 import { useTheme, type PaletteId } from '../hooks/useTheme';
-import { isTauriRuntime } from '../platform';
+import { isTauriRuntime, platform } from '../platform';
+import { getAppPlatformInfo } from '../platform/tauri';
 import {
   checkForUpdate,
+  dismissUpdateOffer,
   formatBytes,
   installUpdate,
   refreshUpdaterAvailability,
+  retryAndroidInstall,
   useUpdate,
 } from '../state/updates';
 
@@ -63,6 +69,12 @@ export function SettingsPage() {
   const update = useUpdate();
 
   const isTauri = isTauriRuntime();
+  const [platformOs, setPlatformOs] = useState<string>(() => {
+    if (!isTauri) return 'web';
+    return typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
+      ? 'android'
+      : 'desktop';
+  });
   const [appVersion, setAppVersion] = useState('0.1.0');
   const [signingIn, setSigningIn] = useState(false);
   const [showManualAuth, setShowManualAuth] = useState(false);
@@ -74,12 +86,18 @@ export function SettingsPage() {
 
   useEffect(() => {
     if (!isTauri) return;
+    getAppPlatformInfo()
+      .then((info) => setPlatformOs(info.os))
+      .catch(() => {});
     void refreshUpdaterAvailability();
     import('@tauri-apps/api/app')
       .then(({ getVersion }) => getVersion())
       .then((v) => setAppVersion(v))
       .catch(() => {});
   }, [isTauri]);
+
+  const isAndroid = platformOs === 'android';
+  const isMobileApp = isAndroid || platformOs === 'ios';
 
   async function handleGoogleLogin() {
     setLocalError(null);
@@ -132,35 +150,52 @@ export function SettingsPage() {
 
   const displayAuthError = localError || authError;
 
+  const versionBadge = !isTauri
+    ? 'Web / PWA'
+    : isAndroid
+      ? `Android v${appVersion}`
+      : platformOs === 'ios'
+        ? `iOS v${appVersion}`
+        : `Desktop v${appVersion}`;
+
   return (
     <div className="theme-canvas min-h-screen">
       <div
-        style={{ backgroundColor: 'var(--surface-solid)', borderColor: 'var(--divider)' }}
-        className="sticky top-0 z-20 border-b px-4 py-3 sm:px-8"
+        style={{
+          backgroundColor: 'var(--surface-solid)',
+          borderColor: 'var(--divider)',
+          paddingTop: 'calc(var(--safe-top) + 0.75rem)',
+        }}
+        className="sticky top-0 z-20 border-b px-4 pb-3 sm:px-8"
       >
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <Link
             to="/"
             style={{ color: 'var(--text-primary)' }}
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider hover:opacity-80"
+            className="inline-flex min-h-[36px] items-center gap-2 text-xs font-semibold uppercase tracking-wider hover:opacity-80"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 shrink-0" />
             <span>Back to Drama Ranking</span>
           </Link>
           <span
             style={{ color: 'var(--text-muted)' }}
-            className="font-mono-num text-[11px] uppercase tracking-wider"
+            className="shrink-0 font-mono-num text-[11px] uppercase tracking-wider"
           >
-            {isTauri ? `Desktop v${appVersion}` : 'Web / PWA'}
+            {versionBadge}
           </span>
         </div>
       </div>
 
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8">
+      <main
+        style={{ paddingBottom: 'calc(var(--safe-bottom) + 2.5rem)' }}
+        className="mx-auto max-w-3xl space-y-5 px-4 pt-6 sm:space-y-6 sm:px-8 sm:pt-8"
+      >
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Settings</h1>
-          <p style={{ color: 'var(--text-muted)' }} className="mt-1 text-sm">
-            Account access, appearance, offline cache, and desktop updates.
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
+          <p style={{ color: 'var(--text-muted)' }} className="mt-1 text-xs sm:text-sm">
+            {isMobileApp
+              ? 'Account access, appearance, offline cache, and app updates.'
+              : 'Account access, appearance, offline cache, and desktop updates.'}
           </p>
         </div>
 
@@ -170,10 +205,10 @@ export function SettingsPage() {
             backgroundColor: 'var(--surface-elevated)',
             borderColor: 'var(--divider-strong)',
           }}
-          className="rounded-2xl border p-5 shadow-lg"
+          className="rounded-2xl border p-4 shadow-lg sm:p-5"
         >
           <div className="flex items-center gap-2.5">
-            <ShieldCheck style={{ color: 'var(--accent)' }} className="h-5 w-5" />
+            <ShieldCheck style={{ color: 'var(--accent)' }} className="h-5 w-5 shrink-0" />
             <h2 className="font-display text-lg font-semibold">Owner Account</h2>
           </div>
 
@@ -190,8 +225,8 @@ export function SettingsPage() {
             />
           ) : isOwner && user ? (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <span
                     style={{
                       backgroundColor: 'var(--badge-ok-bg)',
@@ -202,9 +237,9 @@ export function SettingsPage() {
                   >
                     Signed in as Owner
                   </span>
-                  <span className="font-mono-num text-xs font-medium">{user.email}</span>
+                  <span className="break-all font-mono-num text-xs font-medium">{user.email}</span>
                 </div>
-                <p style={{ color: 'var(--text-muted)' }} className="mt-1.5 text-xs">
+                <p style={{ color: 'var(--text-muted)' }} className="mt-1.5 text-xs leading-relaxed">
                   Editing, drag-ranking, banner uploads, and data import/export are enabled.
                 </p>
               </div>
@@ -212,7 +247,7 @@ export function SettingsPage() {
                 type="button"
                 onClick={signOut}
                 style={{ borderColor: 'var(--divider-strong)', color: 'var(--text-primary)' }}
-                className="inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium hover:opacity-80"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-medium hover:opacity-80"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign out
@@ -229,7 +264,7 @@ export function SettingsPage() {
                   type="button"
                   disabled={signingIn}
                   onClick={handleGoogleLogin}
-                  className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-[#111827] shadow-sm transition hover:bg-gray-50 disabled:opacity-60"
+                  className="inline-flex min-h-[38px] items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-semibold text-[#111827] shadow-sm transition hover:bg-gray-50 disabled:opacity-60"
                 >
                   {signingIn ? 'Opening browser...' : 'Continue with Google'}
                 </button>
@@ -252,7 +287,7 @@ export function SettingsPage() {
                     type="button"
                     onClick={() => setShowManualAuth((v) => !v)}
                     style={{ color: 'var(--text-primary)' }}
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold hover:opacity-80"
+                    className="mt-2 inline-flex min-h-[32px] items-center gap-1 text-[11px] font-semibold hover:opacity-80"
                   >
                     {showManualAuth ? (
                       <ChevronDown className="h-3.5 w-3.5" />
@@ -262,7 +297,7 @@ export function SettingsPage() {
                     Didn’t bounce back? Paste redirect URL
                   </button>
                   {showManualAuth ? (
-                    <form onSubmit={handleManualCallback} className="mt-2.5 flex gap-2">
+                    <form onSubmit={handleManualCallback} className="mt-2.5 flex flex-col gap-2 sm:flex-row">
                       <input
                         type="url"
                         value={callbackDraft}
@@ -273,7 +308,7 @@ export function SettingsPage() {
                           backgroundColor: 'var(--surface-solid)',
                           color: 'var(--text-primary)',
                         }}
-                        className="min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
+                        className="min-h-[36px] min-w-0 flex-1 rounded-lg border px-2.5 py-1.5 text-xs focus:outline-none"
                       />
                       <button
                         type="submit"
@@ -282,7 +317,7 @@ export function SettingsPage() {
                           backgroundColor: 'var(--accent)',
                           color: 'var(--accent-contrast)',
                         }}
-                        className="rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                        className="min-h-[36px] rounded-lg px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
                       >
                         {manualAuthBusy ? '...' : 'Apply'}
                       </button>
@@ -300,10 +335,10 @@ export function SettingsPage() {
             backgroundColor: 'var(--surface-elevated)',
             borderColor: 'var(--divider-strong)',
           }}
-          className="rounded-2xl border p-5 shadow-lg"
+          className="rounded-2xl border p-4 shadow-lg sm:p-5"
         >
           <div className="flex items-center gap-2.5">
-            <Palette style={{ color: 'var(--accent)' }} className="h-5 w-5" />
+            <Palette style={{ color: 'var(--accent)' }} className="h-5 w-5 shrink-0" />
             <h2 className="font-display text-lg font-semibold">Appearance</h2>
           </div>
           <p style={{ color: 'var(--text-muted)' }} className="mt-1 text-xs">
@@ -341,7 +376,7 @@ export function SettingsPage() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-display text-sm font-semibold">{card.name}</span>
                       {active ? (
-                        <Check style={{ color: 'var(--accent)' }} className="h-4 w-4" />
+                        <Check style={{ color: 'var(--accent)' }} className="h-4 w-4 shrink-0" />
                       ) : null}
                     </div>
                     <p style={{ color: 'var(--text-muted)' }} className="mt-0.5 text-xs">
@@ -354,37 +389,81 @@ export function SettingsPage() {
           </div>
         </section>
 
-        {/* Desktop Self-Updater (Tauri) */}
+        {/* Self-Updater (Desktop & Android) */}
         <section
           style={{
             backgroundColor: 'var(--surface-elevated)',
             borderColor: 'var(--divider-strong)',
           }}
-          className="rounded-2xl border p-5 shadow-lg"
+          className="rounded-2xl border p-4 shadow-lg sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Monitor style={{ color: 'var(--accent)' }} className="h-5 w-5" />
+              {isMobileApp ? (
+                <Smartphone style={{ color: 'var(--accent)' }} className="h-5 w-5 shrink-0" />
+              ) : (
+                <Monitor style={{ color: 'var(--accent)' }} className="h-5 w-5 shrink-0" />
+              )}
               <div>
-                <h2 className="font-display text-lg font-semibold">Desktop Updates</h2>
+                <h2 className="font-display text-lg font-semibold">
+                  {isMobileApp ? 'App Updates' : 'Desktop Updates'}
+                </h2>
                 <p style={{ color: 'var(--text-muted)' }} className="text-xs">
                   {isTauri
                     ? `Installed version v${appVersion}`
-                    : 'Only available inside the desktop (Tauri) app'}
+                    : 'Only available inside the installed app'}
                 </p>
               </div>
             </div>
 
             {isTauri ? (
               update.phase === 'available' ? (
+                update.downloadUrl === null && update.releaseUrl ? (
+                  <button
+                    type="button"
+                    onClick={() => void platform.openExternalUrl(update.releaseUrl!)}
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    Open v{update.version} release
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void installUpdate()}
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90"
+                  >
+                    <ArrowUpCircle className="h-4 w-4" />
+                    {isAndroid
+                      ? `Download & install v${update.version}`
+                      : `Update to v${update.version} & restart`}
+                  </button>
+                )
+              ) : update.phase === 'needs-permission' ? (
                 <button
                   type="button"
-                  onClick={() => void installUpdate()}
+                  onClick={() => void retryAndroidInstall()}
                   style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-contrast)' }}
-                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold shadow-sm hover:opacity-90"
+                >
+                  <ShieldAlert className="h-4 w-4" />
+                  Grant &amp; install
+                </button>
+              ) : update.phase === 'installing' ? (
+                <button
+                  type="button"
+                  onClick={() => void retryAndroidInstall()}
+                  style={{
+                    borderColor: 'var(--divider-strong)',
+                    color: 'var(--text-primary)',
+                    backgroundColor: 'var(--surface-hover)',
+                  }}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold hover:opacity-85"
                 >
                   <ArrowUpCircle className="h-4 w-4" />
-                  Update to v{update.version} &amp; restart
+                  Open installer again
                 </button>
               ) : (
                 <button
@@ -396,7 +475,7 @@ export function SettingsPage() {
                     color: 'var(--text-primary)',
                     backgroundColor: 'var(--surface-hover)',
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${update.phase === 'checking' ? 'animate-spin' : ''}`} />
                   {update.phase === 'checking'
@@ -414,16 +493,16 @@ export function SettingsPage() {
           <div className="mt-4">
             {!isTauri ? (
               <p style={{ color: 'var(--text-muted)' }} className="text-xs leading-relaxed">
-                The web/PWA version updates automatically in your browser. Open the Windows desktop
-                app to check for signed desktop builds.
+                The web/PWA version updates automatically in your browser. Open the desktop or
+                Android app to check for release builds.
               </p>
             ) : update.phase === 'off' ? (
               <div
                 style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
                 className="rounded-xl border p-3 text-xs leading-relaxed"
               >
-                <span className="font-semibold">Local / unsigned build:</span> self-updates turn on
-                automatically in signed release builds when{' '}
+                <span className="font-semibold">Local / unsigned desktop build:</span> self-updates
+                turn on automatically in signed release builds when{' '}
                 <code className="font-mono-num">DRAMA_UPDATER_PUBKEY</code> is configured (matching{' '}
                 <code className="font-mono-num">.github/workflows/release.yml</code>).
               </div>
@@ -431,15 +510,54 @@ export function SettingsPage() {
               <div className="rounded-xl border-l-2 border-rose-500 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-400">
                 Update check failed: {update.message}
               </div>
+            ) : update.phase === 'needs-permission' ? (
+              <div
+                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                className="space-y-2 rounded-xl border p-3 text-xs leading-relaxed"
+              >
+                <div className="flex items-center gap-2 font-semibold" style={{ color: 'var(--accent)' }}>
+                  <ShieldAlert className="h-4 w-4 shrink-0" />
+                  <span>Install permission needed for v{update.version}</span>
+                </div>
+                <p style={{ color: 'var(--text-secondary)' }}>{update.message}</p>
+              </div>
+            ) : update.phase === 'installing' ? (
+              <div
+                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-xs"
+              >
+                <span style={{ color: 'var(--text-secondary)' }}>
+                  Android installer opened for v{update.version}.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => dismissUpdateOffer()}
+                  style={{ color: 'var(--accent)' }}
+                  className="font-semibold hover:underline"
+                >
+                  Dismiss
+                </button>
+              </div>
             ) : update.phase === 'available' ? (
               <div
                 style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
                 className="space-y-2 rounded-xl border p-3.5"
               >
                 <div className="flex items-center gap-2 text-xs font-semibold">
-                  <Download style={{ color: 'var(--accent)' }} className="h-4 w-4" />
-                  <span>Drama Ranking v{update.version} is ready to install</span>
+                  <Download style={{ color: 'var(--accent)' }} className="h-4 w-4 shrink-0" />
+                  <span>
+                    Drama Ranking v{update.version}{' '}
+                    {isAndroid && update.downloadUrl === null
+                      ? 'is out on GitHub Releases'
+                      : 'is ready to install'}
+                  </span>
                 </div>
+                {isAndroid && update.downloadUrl === null ? (
+                  <p style={{ color: 'var(--text-muted)' }} className="text-xs leading-relaxed">
+                    No APK asset is attached to v{update.version} yet. Tap &ldquo;Open v
+                    {update.version} release&rdquo; to view the release page.
+                  </p>
+                ) : null}
                 {update.notes ? (
                   <pre
                     style={{ color: 'var(--text-secondary)' }}
@@ -475,13 +593,17 @@ export function SettingsPage() {
               </div>
             ) : update.phase === 'checking' ? (
               <p style={{ color: 'var(--text-muted)' }} className="text-xs">
-                Checking GitHub Releases for a newer desktop build...
+                {isAndroid
+                  ? 'Checking GitHub Releases for a newer Android release...'
+                  : 'Checking GitHub Releases for a newer desktop build...'}
               </p>
             ) : (
-              <p style={{ color: 'var(--text-muted)' }} className="text-xs">
+              <p style={{ color: 'var(--text-muted)' }} className="text-xs leading-relaxed">
                 {update.checkedAt
                   ? `You're up to date on v${appVersion} (checked ${new Date(update.checkedAt).toLocaleTimeString()}).`
-                  : 'Click "Check for updates" to download and install new releases in place.'}
+                  : isAndroid
+                    ? 'Tap "Check for updates" to check GitHub Releases for a newer Android APK.'
+                    : 'Click "Check for updates" to download and install new releases in place.'}
               </p>
             )}
           </div>
@@ -493,11 +615,11 @@ export function SettingsPage() {
             backgroundColor: 'var(--surface-elevated)',
             borderColor: 'var(--divider-strong)',
           }}
-          className="rounded-2xl border p-5 shadow-lg"
+          className="rounded-2xl border p-4 shadow-lg sm:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Database style={{ color: 'var(--accent)' }} className="h-5 w-5" />
+              <Database style={{ color: 'var(--accent)' }} className="h-5 w-5 shrink-0" />
               <div>
                 <h2 className="font-display text-lg font-semibold">Local Cache &amp; Sync</h2>
                 <p style={{ color: 'var(--text-muted)' }} className="text-xs">
@@ -517,7 +639,7 @@ export function SettingsPage() {
                 color: 'var(--text-primary)',
                 backgroundColor: 'var(--surface-hover)',
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:opacity-85 disabled:opacity-50"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:opacity-85 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
               {syncing ? 'Syncing...' : 'Refresh from Supabase'}

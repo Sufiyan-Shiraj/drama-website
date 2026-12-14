@@ -47,6 +47,7 @@ export function DramaPreviewDrawer({
           backgroundColor: 'var(--surface-elevated)',
           color: 'var(--text-primary)',
           borderColor: 'var(--divider-strong)',
+          paddingBottom: 'var(--safe-bottom)',
         }}
         className="animate-drawer-in relative flex h-full w-full max-w-2xl flex-col overflow-y-auto shadow-2xl sm:rounded-l-2xl sm:border-l"
         onClick={(e) => e.stopPropagation()}
@@ -55,13 +56,14 @@ export function DramaPreviewDrawer({
           style={{
             backgroundColor: 'var(--surface-solid)',
             borderColor: 'var(--divider)',
+            paddingTop: 'calc(var(--safe-top) + 0.625rem)',
           }}
-          className="sticky top-0 z-20 flex items-center justify-between border-b px-4 py-2.5"
+          className="sticky top-0 z-20 flex items-center justify-between border-b px-4 pb-2.5 sm:pt-2.5"
         >
           <Link
             to={`/drama/${drama.id}`}
             style={{ color: 'var(--text-secondary)' }}
-            className="inline-flex items-center gap-1.5 text-xs font-medium hover:opacity-80"
+            className="inline-flex min-h-[34px] items-center gap-1.5 text-xs font-medium hover:opacity-80"
           >
             <Maximize2 className="h-3.5 w-3.5" />
             <span>Open as full page</span>
@@ -71,7 +73,7 @@ export function DramaPreviewDrawer({
             type="button"
             onClick={onClose}
             style={{ color: 'var(--text-primary)' }}
-            className="rounded p-1 hover:opacity-75"
+            className="rounded-lg p-2 hover:opacity-75 sm:p-1"
             aria-label="Close panel"
           >
             <X className="h-4 w-4" />

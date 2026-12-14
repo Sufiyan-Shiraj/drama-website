@@ -114,7 +114,11 @@ export function ManageOptionsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+      style={{
+        paddingTop: 'calc(var(--safe-top) + 1rem)',
+        paddingBottom: 'calc(var(--safe-bottom) + 1rem)',
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4"
       onClick={onClose}
     >
       <div

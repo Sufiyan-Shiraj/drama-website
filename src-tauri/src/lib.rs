@@ -10,6 +10,23 @@ use tauri_plugin_opener::OpenerExt;
 struct PendingDeepLink(Mutex<Option<String>>);
 struct UpdatesOn(bool);
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AppPlatformInfo {
+    os: &'static str,
+    is_mobile: bool,
+    desktop_updater_on: bool,
+}
+
+#[tauri::command]
+fn app_platform_info(updates: State<'_, UpdatesOn>) -> AppPlatformInfo {
+    AppPlatformInfo {
+        os: std::env::consts::OS,
+        is_mobile: cfg!(mobile),
+        desktop_updater_on: updates.0,
+    }
+}
+
 #[tauri::command]
 fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
     app.opener()
@@ -115,6 +132,7 @@ pub fn run() {
             open_external_url,
             take_pending_deep_link,
             updates_on,
+            app_platform_info,
             cache::load_cached_dataset,
             cache::save_cached_dataset,
             files::save_file_dialog,

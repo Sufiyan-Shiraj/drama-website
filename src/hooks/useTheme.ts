@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { getAndroidBridge } from '../platform/tauri';
 
 export type PaletteId = 'jade' | 'matcha';
 
@@ -17,6 +18,11 @@ export function getSavedPalette(): PaletteId {
 
 export function applyPaletteDom(palette: PaletteId) {
   document.documentElement.setAttribute('data-theme', palette);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', palette === 'matcha' ? '#e8efe7' : '#133638');
+  }
+  getAndroidBridge()?.setSystemBarLight?.(palette === 'matcha');
   try {
     localStorage.setItem(PALETTE_KEY, palette);
   } catch {

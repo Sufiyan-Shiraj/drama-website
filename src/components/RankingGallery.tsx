@@ -105,7 +105,7 @@ function OpenPillLine({
             onToggleExpand();
           }}
           style={{ color: 'var(--text-secondary)', borderColor: 'var(--divider-strong)' }}
-          className="border-b px-1 font-mono-num text-[10.5px] font-medium hover:opacity-80"
+          className="rounded border px-1.5 py-[1px] font-mono-num text-[10.5px] font-medium hover:opacity-80"
         >
           +{hiddenCount}
         </button>
@@ -187,11 +187,11 @@ function EditorialIndexRow({
       onMouseEnter={onHover}
       onFocus={onHover}
       onClick={onSelect}
-      className={`row-hover-tint group relative cursor-pointer rounded-xl border-b px-3 py-4 transition-all duration-200 ${
+      className={`row-hover-tint group relative cursor-pointer rounded-xl border-b px-1.5 py-4 transition-all duration-200 sm:px-3 ${
         isDragging ? 'z-30 shadow-xl' : ''
       }`}
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+      <div className="flex flex-col gap-3.5 sm:flex-row sm:items-start sm:gap-4">
         {(showRankBadge && rankNum) || canDrag ? (
           <div className="flex shrink-0 items-center justify-between gap-2 sm:w-12 sm:flex-col sm:items-start sm:pt-0.5">
             {showRankBadge && rankNum ? (
@@ -216,8 +216,9 @@ function EditorialIndexRow({
                 {...listeners}
                 onClick={(e) => e.stopPropagation()}
                 style={{ color: 'var(--text-muted)' }}
-                className="cursor-grab p-1 hover:opacity-100 active:cursor-grabbing"
+                className="touch-none cursor-grab rounded-lg p-2 -mr-1.5 hover:opacity-100 active:cursor-grabbing sm:mr-0 sm:p-1"
                 title="Drag to reorder rank"
+                aria-label="Drag to reorder rank"
               >
                 <GripVertical className="h-4 w-4" />
               </button>
@@ -606,7 +607,7 @@ export function RankingGallery({
 
   return (
     <div
-      className={`mt-6 ${
+      className={`mt-4 sm:mt-6 ${
         showStickyStage ? 'grid grid-cols-1 gap-12 lg:grid-cols-[1.28fr_0.92fr] lg:items-start' : ''
       }`}
     >

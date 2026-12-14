@@ -41,14 +41,18 @@ export function DramaDetailPage() {
   return (
     <div className="theme-canvas min-h-screen">
       <div
-        style={{ backgroundColor: 'var(--surface-solid)', borderColor: 'var(--divider)' }}
-        className="sticky top-0 z-20 border-b px-4 py-3 sm:px-8"
+        style={{
+          backgroundColor: 'var(--surface-solid)',
+          borderColor: 'var(--divider)',
+          paddingTop: 'calc(var(--safe-top) + 0.75rem)',
+        }}
+        className="sticky top-0 z-20 border-b px-4 pb-3 sm:px-8"
       >
         <div className="mx-auto flex max-w-4xl items-center justify-between">
           <Link
             to="/"
             style={{ color: 'var(--text-primary)' }}
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider hover:opacity-80"
+            className="inline-flex min-h-[34px] items-center gap-2 text-xs font-semibold uppercase tracking-wider hover:opacity-80"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to Drama Ranking</span>
@@ -56,7 +60,10 @@ export function DramaDetailPage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-8">
+      <main
+        style={{ paddingBottom: 'calc(var(--safe-bottom) + 2rem)' }}
+        className="mx-auto max-w-4xl px-4 pt-6 sm:px-8"
+      >
         {loading ? (
           <div style={{ backgroundColor: 'var(--surface-hover)' }} className="h-96 animate-pulse rounded-xl" />
         ) : !drama ? (
