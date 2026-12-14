@@ -31,11 +31,14 @@ export function HomePage() {
     banner,
     loading,
     offlineFallback,
+    pendingSyncCount,
+    syncingPending,
     error,
     optionsMap,
     optionsByProperty,
     propertyMap,
     rankNumberMap,
+    syncPendingEdits,
     createDrama,
     updateDrama,
     deleteDrama,
@@ -161,8 +164,9 @@ export function HomePage() {
       activeView.config.sorts[0]?.property === 'rank_position');
 
   function handleSelectDrama(drama: Drama) {
+    const orderedIds = activeDramas.map((d) => d.id);
     if (typeof window !== 'undefined' && window.innerWidth < 768) {
-      navigate(`/drama/${drama.id}`);
+      navigate(`/drama/${drama.id}`, { state: { orderedIds } });
     } else {
       setSelectedDramaId(drama.id);
     }
@@ -182,8 +186,9 @@ export function HomePage() {
     setActionError(null);
     try {
       const created = await createDrama('Untitled Drama');
+      const orderedIds = [...activeDramas.map((d) => d.id), created.id];
       if (typeof window !== 'undefined' && window.innerWidth < 768) {
-        navigate(`/drama/${created.id}`);
+        navigate(`/drama/${created.id}`, { state: { orderedIds } });
       } else {
         setSelectedDramaId(created.id);
       }
@@ -231,6 +236,9 @@ export function HomePage() {
         finishedCount={finishedCount}
         watchlistCount={watchlistCount}
         offlineFallback={offlineFallback}
+        pendingSyncCount={pendingSyncCount}
+        syncingPending={syncingPending}
+        onSyncPending={syncPendingEdits}
         onUpdateBanner={updateBanner}
         onSignOut={signOut}
       />

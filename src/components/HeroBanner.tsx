@@ -17,6 +17,9 @@ interface HeroBannerProps {
   finishedCount: number;
   watchlistCount: number;
   offlineFallback: boolean;
+  pendingSyncCount?: number;
+  syncingPending?: boolean;
+  onSyncPending?: () => Promise<void>;
   onUpdateBanner: (banner: BannerSetting) => Promise<void>;
   onSignOut: () => Promise<void>;
 }
@@ -32,6 +35,9 @@ export function HeroBanner({
   finishedCount,
   watchlistCount,
   offlineFallback,
+  pendingSyncCount = 0,
+  syncingPending = false,
+  onSyncPending,
   onUpdateBanner,
   onSignOut,
 }: HeroBannerProps) {
@@ -180,6 +186,20 @@ export function HeroBanner({
               <span>{totalCount} Total</span>
               {offlineFallback ? (
                 <span style={{ color: 'var(--accent)' }}>· Offline cache</span>
+              ) : null}
+              {pendingSyncCount > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => void onSyncPending?.()}
+                  style={{ color: 'var(--accent)' }}
+                  className="hover:underline"
+                  title="Tap to sync queued offline edits"
+                >
+                  ·{' '}
+                  {syncingPending
+                    ? `Syncing ${pendingSyncCount}...`
+                    : `${pendingSyncCount} offline ${pendingSyncCount === 1 ? 'edit' : 'edits'} queued`}
+                </button>
               ) : null}
             </div>
             {isOwner && ownerEmail ? (

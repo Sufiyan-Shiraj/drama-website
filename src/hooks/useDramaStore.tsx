@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -16,6 +17,13 @@ import {
   slugifyTitle,
 } from '../lib/formatters';
 import { uploadBannerImage, uploadDramaCover } from '../lib/media';
+import {
+  enqueueOfflineMutation,
+  flushOfflineQueue,
+  isOfflineNetworkError,
+  readOfflineQueue,
+  type NewOfflineMutation,
+} from '../lib/offlineQueue';
 import { supabase } from '../lib/supabase';
 import type {
   BannerSetting,
@@ -37,12 +45,16 @@ interface DramaStoreValue {
   banner: BannerSetting | null;
   loading: boolean;
   offlineFallback: boolean;
+  pendingSyncCount: number;
+  syncingPending: boolean;
+  syncError: string | null;
   error: string | null;
   optionsMap: Map<string, DramaOption>;
   optionsByProperty: Map<string, DramaOption[]>;
   propertyMap: Map<string, PropertyDef>;
   rankNumberMap: Map<string, number>;
   refresh: () => Promise<void>;
+  syncPendingEdits: () => Promise<void>;
   createDrama: (initialTitle?: string) => Promise<Drama>;
   updateDrama: (dramaId: string, patch: Partial<Drama>) => Promise<void>;
   deleteDrama: (dramaId: string) => Promise<void>;
@@ -83,7 +95,23 @@ interface DramaStoreValue {
   ) => Promise<void>;
 }
 
+interface DatasetSnapshot {
+  dramas: Drama[];
+  options: DramaOption[];
+  properties: PropertyDef[];
+  views: SavedView[];
+  banner: BannerSetting | null;
+}
+
 const DramaStoreContext = createContext<DramaStoreValue | null>(null);
+
+function makeClientUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, '0');
+  return `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-a${hex().slice(1)}-${hex()}${hex()}${hex()}`;
+}
 
 export function DramaStoreProvider({ children }: { children: ReactNode }) {
   const [dramas, setDramas] = useState<Drama[]>([]);
@@ -93,20 +121,66 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
   const [banner, setBanner] = useState<BannerSetting | null>(null);
   const [loading, setLoading] = useState(true);
   const [offlineFallback, setOfflineFallback] = useState(false);
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(() => readOfflineQueue().length);
+  const [syncingPending, setSyncingPending] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const persistCacheSnapshot = useCallback(
-    async (next: {
-      dramas: Drama[];
-      options: DramaOption[];
-      properties: PropertyDef[];
-      views: SavedView[];
-      banner: BannerSetting | null;
-    }) => {
-      await platform.saveCachedDataset({
-        ...next,
-        cachedAt: new Date().toISOString(),
-      });
+  const snapshotRef = useRef<DatasetSnapshot>({
+    dramas: [],
+    options: [],
+    properties: [],
+    views: [],
+    banner: null,
+  });
+  snapshotRef.current = { dramas, options, properties, views, banner };
+
+  const syncingRef = useRef(false);
+
+  const persistCacheSnapshot = useCallback(async (next: DatasetSnapshot) => {
+    snapshotRef.current = next;
+    await platform.saveCachedDataset({
+      ...next,
+      cachedAt: new Date().toISOString(),
+    });
+  }, []);
+
+  const persistSnapshotPatch = useCallback(
+    (patch: Partial<DatasetSnapshot>) => {
+      const merged: DatasetSnapshot = {
+        ...snapshotRef.current,
+        ...patch,
+      };
+      void persistCacheSnapshot(merged);
+    },
+    [persistCacheSnapshot]
+  );
+
+  const runOrQueue = useCallback(
+    async (
+      op: NewOfflineMutation,
+      remoteFn: () => Promise<void>,
+      onNonNetworkFailure?: () => Promise<void>
+    ) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        const nextQueue = enqueueOfflineMutation(op);
+        setPendingSyncCount(nextQueue.length);
+        setOfflineFallback(true);
+        return;
+      }
+      try {
+        await remoteFn();
+        setSyncError(null);
+      } catch (err) {
+        if (isOfflineNetworkError(err)) {
+          const nextQueue = enqueueOfflineMutation(op);
+          setPendingSyncCount(nextQueue.length);
+          setOfflineFallback(true);
+          return;
+        }
+        await onNonNetworkFailure?.();
+        throw err;
+      }
     },
     []
   );
@@ -119,7 +193,39 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       setProperties(cached.properties);
       setViews(cached.views);
       setBanner(cached.banner);
+      snapshotRef.current = {
+        dramas: cached.dramas,
+        options: cached.options,
+        properties: cached.properties,
+        views: cached.views,
+        banner: cached.banner,
+      };
       setLoading(false);
+    }
+
+    const queued = readOfflineQueue();
+    setPendingSyncCount(queued.length);
+
+    if (queued.length > 0) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setOfflineFallback(true);
+        setLoading(false);
+        return;
+      }
+      try {
+        const { remaining } = await flushOfflineQueue();
+        setPendingSyncCount(remaining.length);
+        if (remaining.length > 0) {
+          setOfflineFallback(true);
+          setLoading(false);
+          return;
+        }
+        setSyncError(null);
+      } catch (err) {
+        setSyncError(err instanceof Error ? err.message : 'Failed to sync offline edits');
+        setLoading(false);
+        return;
+      }
     }
 
     try {
@@ -172,9 +278,47 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
     }
   }, [persistCacheSnapshot]);
 
-  useEffect(() => {
-    refresh();
+  const syncPendingEdits = useCallback(async () => {
+    if (syncingRef.current) return;
+    if (readOfflineQueue().length === 0) {
+      setPendingSyncCount(0);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setOfflineFallback(true);
+      return;
+    }
+
+    syncingRef.current = true;
+    setSyncingPending(true);
+    setSyncError(null);
+    try {
+      const { remaining } = await flushOfflineQueue();
+      setPendingSyncCount(remaining.length);
+      if (remaining.length === 0) {
+        await refresh();
+      } else {
+        setOfflineFallback(true);
+      }
+    } catch (err) {
+      setSyncError(err instanceof Error ? err.message : 'Failed to sync offline edits');
+    } finally {
+      syncingRef.current = false;
+      setSyncingPending(false);
+    }
   }, [refresh]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    function onOnline() {
+      void syncPendingEdits();
+    }
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [syncPendingEdits]);
 
   const optionsMap = useMemo(() => {
     const map = new Map<string, DramaOption>();
@@ -217,8 +361,8 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       if (dramas.some((d) => d.id === id)) {
         id = `${id}-${Date.now().toString(36).slice(-4)}`;
       }
-
-      const payload = {
+      const nowIso = new Date().toISOString();
+      const created: Drama = {
         id,
         title: initialTitle,
         type: null,
@@ -241,20 +385,28 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
         cover_thumb_path: null,
         rank_position: null,
         custom_fields: {},
+        created_at: nowIso,
+        updated_at: nowIso,
       };
 
-      const { data, error: insErr } = await supabase
-        .from('dramas')
-        .insert(payload)
-        .select('*')
-        .single();
-      if (insErr) throw insErr;
+      const nextDramas = [...dramas, created];
+      setDramas(nextDramas);
+      persistSnapshotPatch({ dramas: nextDramas });
 
-      const created = data as Drama;
-      setDramas((prev) => [...prev, created]);
+      await runOrQueue(
+        { kind: 'createDrama', dramaId: id, payload: created },
+        async () => {
+          const { error: insErr } = await supabase.from('dramas').insert(created);
+          if (insErr) throw insErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
+
       return created;
     },
-    [dramas]
+    [dramas, persistSnapshotPatch, refresh, runOrQueue]
   );
 
   const updateDrama = useCallback(
@@ -263,7 +415,6 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       if (!existing) return;
 
       const finalPatch: Partial<Drama> = { ...patch };
-      // Auto-assign fractional rank_position at bottom of ranked list when moving to Finished or setting rating
       const becomingFinished = finalPatch.watch_status === 'Finished';
       const gettingRating = finalPatch.rating !== undefined && finalPatch.rating !== null;
       if (
@@ -277,36 +428,53 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
         );
         finalPatch.rank_position = maxRank + 1000;
       }
-      if (finalPatch.watch_status === 'Not Started' && existing.rating === null && finalPatch.rank_position === undefined) {
+      if (
+        finalPatch.watch_status === 'Not Started' &&
+        existing.rating === null &&
+        finalPatch.rank_position === undefined
+      ) {
         finalPatch.rank_position = null;
       }
 
-      setDramas((prev) =>
-        prev.map((d) => (d.id === dramaId ? { ...d, ...finalPatch } : d))
-      );
+      const nextDramas = dramas.map((d) => (d.id === dramaId ? { ...d, ...finalPatch } : d));
+      setDramas(nextDramas);
+      persistSnapshotPatch({ dramas: nextDramas });
 
-      const { error: upErr } = await supabase
-        .from('dramas')
-        .update(finalPatch)
-        .eq('id', dramaId);
-      if (upErr) {
-        await refresh();
-        throw upErr;
-      }
+      await runOrQueue(
+        { kind: 'updateDrama', dramaId, patch: finalPatch },
+        async () => {
+          const { error: upErr } = await supabase
+            .from('dramas')
+            .update(finalPatch)
+            .eq('id', dramaId);
+          if (upErr) throw upErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
     },
-    [dramas, refresh]
+    [dramas, persistSnapshotPatch, refresh, runOrQueue]
   );
 
   const deleteDrama = useCallback(
     async (dramaId: string) => {
-      setDramas((prev) => prev.filter((d) => d.id !== dramaId));
-      const { error: delErr } = await supabase.from('dramas').delete().eq('id', dramaId);
-      if (delErr) {
-        await refresh();
-        throw delErr;
-      }
+      const nextDramas = dramas.filter((d) => d.id !== dramaId);
+      setDramas(nextDramas);
+      persistSnapshotPatch({ dramas: nextDramas });
+
+      await runOrQueue(
+        { kind: 'deleteDrama', dramaId },
+        async () => {
+          const { error: delErr } = await supabase.from('dramas').delete().eq('id', dramaId);
+          if (delErr) throw delErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
     },
-    [refresh]
+    [dramas, persistSnapshotPatch, refresh, runOrQueue]
   );
 
   const reorderDramaRank = useCallback(
@@ -328,55 +496,79 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
         const updates = nextOrder.map((d, idx) => ({ id: d.id, rank_position: (idx + 1) * 1000 }));
         const updateMap = new Map(updates.map((u) => [u.id, u.rank_position]));
 
-        setDramas((prev) =>
-          prev.map((d) =>
-            updateMap.has(d.id) ? { ...d, rank_position: updateMap.get(d.id)! } : d
-          )
+        const nextDramas = dramas.map((d) =>
+          updateMap.has(d.id) ? { ...d, rank_position: updateMap.get(d.id)! } : d
         );
-        await Promise.all(
-          updates.map((u) =>
-            supabase.from('dramas').update({ rank_position: u.rank_position }).eq('id', u.id)
-          )
-        );
+        setDramas(nextDramas);
+        persistSnapshotPatch({ dramas: nextDramas });
+
+        for (const u of updates) {
+          await runOrQueue(
+            { kind: 'updateDrama', dramaId: u.id, patch: { rank_position: u.rank_position } },
+            async () => {
+              const { error: upErr } = await supabase
+                .from('dramas')
+                .update({ rank_position: u.rank_position })
+                .eq('id', u.id);
+              if (upErr) throw upErr;
+            },
+            async () => {
+              await refresh();
+            }
+          );
+        }
         return;
       }
 
-      setDramas((prev) =>
-        prev.map((d) => (d.id === moved.id ? { ...d, rank_position: newRank } : d))
+      const nextDramas = dramas.map((d) =>
+        d.id === moved.id ? { ...d, rank_position: newRank } : d
       );
+      setDramas(nextDramas);
+      persistSnapshotPatch({ dramas: nextDramas });
 
-      const { error: upErr } = await supabase
-        .from('dramas')
-        .update({ rank_position: newRank })
-        .eq('id', moved.id);
-      if (upErr) {
-        await refresh();
-        throw upErr;
-      }
+      await runOrQueue(
+        { kind: 'updateDrama', dramaId: moved.id, patch: { rank_position: newRank } },
+        async () => {
+          const { error: upErr } = await supabase
+            .from('dramas')
+            .update({ rank_position: newRank })
+            .eq('id', moved.id);
+          if (upErr) throw upErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
     },
-    [refresh]
+    [dramas, persistSnapshotPatch, refresh, runOrQueue]
   );
 
   const updateViewConfig = useCallback(
     async (viewId: string, patch: Partial<ViewConfig>, persist = true) => {
       let updatedConfig: ViewConfig | null = null;
-      setViews((prev) =>
-        prev.map((v) => {
-          if (v.id !== viewId) return v;
-          updatedConfig = { ...v.config, ...patch };
-          return { ...v, config: updatedConfig };
-        })
-      );
+      const nextViews = views.map((v) => {
+        if (v.id !== viewId) return v;
+        updatedConfig = { ...v.config, ...patch };
+        return { ...v, config: updatedConfig };
+      });
+      setViews(nextViews);
 
       if (persist && updatedConfig) {
-        const { error: upErr } = await supabase
-          .from('views')
-          .update({ config: updatedConfig })
-          .eq('id', viewId);
-        if (upErr) throw upErr;
+        persistSnapshotPatch({ views: nextViews });
+        const configToSave = updatedConfig;
+        await runOrQueue(
+          { kind: 'updateViewConfig', viewId, config: configToSave },
+          async () => {
+            const { error: upErr } = await supabase
+              .from('views')
+              .update({ config: configToSave })
+              .eq('id', viewId);
+            if (upErr) throw upErr;
+          }
+        );
       }
     },
-    []
+    [persistSnapshotPatch, runOrQueue, views]
   );
 
   const createView = useCallback(
@@ -422,59 +614,89 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
               ],
             };
 
-      const { data, error: insErr } = await supabase
-        .from('views')
-        .insert({
-          name: name.trim() || 'New View',
-          layout,
-          config: defaultConfig,
-          sort_order: maxOrder + 1,
-          is_default: false,
-        })
-        .select('*')
-        .single();
-      if (insErr) throw insErr;
+      const created: SavedView = {
+        id: makeClientUuid(),
+        name: name.trim() || 'New View',
+        layout,
+        config: defaultConfig,
+        sort_order: maxOrder + 1,
+        is_default: false,
+      };
 
-      const created = data as SavedView;
-      setViews((prev) => [...prev, created]);
+      const nextViews = [...views, created];
+      setViews(nextViews);
+      persistSnapshotPatch({ views: nextViews });
+
+      await runOrQueue(
+        { kind: 'createView', view: created },
+        async () => {
+          const { error: insErr } = await supabase.from('views').insert(created);
+          if (insErr) throw insErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
+
       return created;
     },
-    [views]
+    [persistSnapshotPatch, refresh, runOrQueue, views]
   );
 
-  const renameView = useCallback(async (viewId: string, name: string) => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    setViews((prev) => prev.map((v) => (v.id === viewId ? { ...v, name: trimmed } : v)));
-    const { error: upErr } = await supabase
-      .from('views')
-      .update({ name: trimmed })
-      .eq('id', viewId);
-    if (upErr) throw upErr;
-  }, []);
+  const renameView = useCallback(
+    async (viewId: string, name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      const nextViews = views.map((v) => (v.id === viewId ? { ...v, name: trimmed } : v));
+      setViews(nextViews);
+      persistSnapshotPatch({ views: nextViews });
+
+      await runOrQueue(
+        { kind: 'renameView', viewId, name: trimmed },
+        async () => {
+          const { error: upErr } = await supabase
+            .from('views')
+            .update({ name: trimmed })
+            .eq('id', viewId);
+          if (upErr) throw upErr;
+        }
+      );
+    },
+    [persistSnapshotPatch, runOrQueue, views]
+  );
 
   const duplicateView = useCallback(
     async (viewId: string): Promise<SavedView> => {
       const source = views.find((v) => v.id === viewId);
       if (!source) throw new Error('View not found');
       const maxOrder = views.reduce((m, v) => Math.max(m, v.sort_order), -1);
-      const { data, error: insErr } = await supabase
-        .from('views')
-        .insert({
-          name: `${source.name} Copy`,
-          layout: source.layout,
-          config: source.config,
-          sort_order: maxOrder + 1,
-          is_default: false,
-        })
-        .select('*')
-        .single();
-      if (insErr) throw insErr;
-      const created = data as SavedView;
-      setViews((prev) => [...prev, created]);
+      const created: SavedView = {
+        id: makeClientUuid(),
+        name: `${source.name} Copy`,
+        layout: source.layout,
+        config: source.config,
+        sort_order: maxOrder + 1,
+        is_default: false,
+      };
+
+      const nextViews = [...views, created];
+      setViews(nextViews);
+      persistSnapshotPatch({ views: nextViews });
+
+      await runOrQueue(
+        { kind: 'createView', view: created },
+        async () => {
+          const { error: insErr } = await supabase.from('views').insert(created);
+          if (insErr) throw insErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
+
       return created;
     },
-    [views]
+    [persistSnapshotPatch, refresh, runOrQueue, views]
   );
 
   const deleteView = useCallback(
@@ -482,23 +704,41 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       if (views.length <= 1) {
         throw new Error('Cannot delete the last remaining view.');
       }
-      setViews((prev) => prev.filter((v) => v.id !== viewId));
-      const { error: delErr } = await supabase.from('views').delete().eq('id', viewId);
-      if (delErr) {
-        await refresh();
-        throw delErr;
-      }
+      const nextViews = views.filter((v) => v.id !== viewId);
+      setViews(nextViews);
+      persistSnapshotPatch({ views: nextViews });
+
+      await runOrQueue(
+        { kind: 'deleteView', viewId },
+        async () => {
+          const { error: delErr } = await supabase.from('views').delete().eq('id', viewId);
+          if (delErr) throw delErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
     },
-    [views.length, refresh]
+    [persistSnapshotPatch, refresh, runOrQueue, views]
   );
 
-  const updateBanner = useCallback(async (nextBanner: BannerSetting) => {
-    setBanner(nextBanner);
-    const { error: upErr } = await supabase
-      .from('settings')
-      .upsert({ key: 'banner', value: nextBanner }, { onConflict: 'key' });
-    if (upErr) throw upErr;
-  }, []);
+  const updateBanner = useCallback(
+    async (nextBanner: BannerSetting) => {
+      setBanner(nextBanner);
+      persistSnapshotPatch({ banner: nextBanner });
+
+      await runOrQueue(
+        { kind: 'updateBanner', banner: nextBanner },
+        async () => {
+          const { error: upErr } = await supabase
+            .from('settings')
+            .upsert({ key: 'banner', value: nextBanner }, { onConflict: 'key' });
+          if (upErr) throw upErr;
+        }
+      );
+    },
+    [persistSnapshotPatch, runOrQueue]
+  );
 
   const addOption = useCallback(
     async (input: {
@@ -516,25 +756,33 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       const propOpts = options.filter((o) => o.property === input.property);
       const maxOrder = propOpts.reduce((m, o) => Math.max(m, o.sort_order), -1);
       const color = input.color || pickAutoColor(propOpts.length);
+      const created: DramaOption = {
+        id: makeClientUuid(),
+        property: input.property,
+        name: trimmed,
+        color,
+        group_name: input.group_name ?? null,
+        sort_order: maxOrder + 1,
+      };
 
-      const { data, error: insErr } = await supabase
-        .from('options')
-        .insert({
-          property: input.property,
-          name: trimmed,
-          color,
-          group_name: input.group_name ?? null,
-          sort_order: maxOrder + 1,
-        })
-        .select('*')
-        .single();
-      if (insErr) throw insErr;
+      const nextOptions = [...options, created];
+      setOptions(nextOptions);
+      persistSnapshotPatch({ options: nextOptions });
 
-      const created = data as DramaOption;
-      setOptions((prev) => [...prev, created]);
+      await runOrQueue(
+        { kind: 'addOption', option: created },
+        async () => {
+          const { error: insErr } = await supabase.from('options').insert(created);
+          if (insErr) throw insErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
+
       return created;
     },
-    [options]
+    [options, persistSnapshotPatch, refresh, runOrQueue]
   );
 
   const renameOption = useCallback(
@@ -542,17 +790,11 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       const trimmed = newName.trim();
       if (!trimmed || trimmed === oldName) return;
 
-      const { error: optErr } = await supabase
-        .from('options')
-        .update({ name: trimmed })
-        .eq('id', optionId);
-      if (optErr) throw optErr;
-
-      setOptions((prev) =>
-        prev.map((o) => (o.id === optionId ? { ...o, name: trimmed } : o))
+      const nextOptions = options.map((o) =>
+        o.id === optionId ? { ...o, name: trimmed } : o
       );
+      setOptions(nextOptions);
 
-      // Update every drama referencing oldName
       const affected = dramas.filter((d) => {
         const val = getDramaPropertyValue(d, property);
         if (Array.isArray(val)) return val.includes(oldName);
@@ -569,15 +811,43 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       });
 
       const patchMap = new Map(updates.map((u) => [u.id, u.patch]));
-      setDramas((prev) =>
-        prev.map((d) => (patchMap.has(d.id) ? { ...d, ...patchMap.get(d.id)! } : d))
+      const nextDramas = dramas.map((d) =>
+        patchMap.has(d.id) ? { ...d, ...patchMap.get(d.id)! } : d
+      );
+      setDramas(nextDramas);
+      persistSnapshotPatch({ options: nextOptions, dramas: nextDramas });
+
+      await runOrQueue(
+        { kind: 'renameOption', optionId, name: trimmed },
+        async () => {
+          const { error: optErr } = await supabase
+            .from('options')
+            .update({ name: trimmed })
+            .eq('id', optionId);
+          if (optErr) throw optErr;
+        },
+        async () => {
+          await refresh();
+        }
       );
 
-      await Promise.all(
-        updates.map((u) => supabase.from('dramas').update(u.patch).eq('id', u.id))
-      );
+      for (const u of updates) {
+        await runOrQueue(
+          { kind: 'updateDrama', dramaId: u.id, patch: u.patch },
+          async () => {
+            const { error: upErr } = await supabase
+              .from('dramas')
+              .update(u.patch)
+              .eq('id', u.id);
+            if (upErr) throw upErr;
+          },
+          async () => {
+            await refresh();
+          }
+        );
+      }
     },
-    [dramas]
+    [dramas, options, persistSnapshotPatch, refresh, runOrQueue]
   );
 
   const recolorOption = useCallback(
@@ -589,39 +859,59 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       const patch: Partial<DramaOption> = { color };
       if (group_name !== undefined) patch.group_name = group_name;
 
-      setOptions((prev) => prev.map((o) => (o.id === optionId ? { ...o, ...patch } : o)));
-      const { error: upErr } = await supabase.from('options').update(patch).eq('id', optionId);
-      if (upErr) {
-        await refresh();
-        throw upErr;
-      }
+      const nextOptions = options.map((o) => (o.id === optionId ? { ...o, ...patch } : o));
+      setOptions(nextOptions);
+      persistSnapshotPatch({ options: nextOptions });
+
+      await runOrQueue(
+        { kind: 'recolorOption', optionId, patch },
+        async () => {
+          const { error: upErr } = await supabase
+            .from('options')
+            .update(patch)
+            .eq('id', optionId);
+          if (upErr) throw upErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
     },
-    [refresh]
+    [options, persistSnapshotPatch, refresh, runOrQueue]
   );
 
-  const reorderOptions = useCallback(async (property: string, orderedIds: string[]) => {
-    const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
-    setOptions((prev) =>
-      prev
+  const reorderOptions = useCallback(
+    async (property: string, orderedIds: string[]) => {
+      const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+      const nextOptions = options
         .map((o) =>
           o.property === property && orderMap.has(o.id)
             ? { ...o, sort_order: orderMap.get(o.id)! }
             : o
         )
-        .sort((a, b) => a.sort_order - b.sort_order)
-    );
-    await Promise.all(
-      orderedIds.map((id, idx) =>
-        supabase.from('options').update({ sort_order: idx }).eq('id', id)
-      )
-    );
-  }, []);
+        .sort((a, b) => a.sort_order - b.sort_order);
+
+      setOptions(nextOptions);
+      persistSnapshotPatch({ options: nextOptions });
+
+      await runOrQueue(
+        { kind: 'reorderOptions', property, orderedIds },
+        async () => {
+          await Promise.all(
+            orderedIds.map((id, idx) =>
+              supabase.from('options').update({ sort_order: idx }).eq('id', id)
+            )
+          );
+        }
+      );
+    },
+    [options, persistSnapshotPatch, runOrQueue]
+  );
 
   const deleteOption = useCallback(
     async (optionId: string, property: string, optionName: string) => {
-      const { error: delErr } = await supabase.from('options').delete().eq('id', optionId);
-      if (delErr) throw delErr;
-      setOptions((prev) => prev.filter((o) => o.id !== optionId));
+      const nextOptions = options.filter((o) => o.id !== optionId);
+      setOptions(nextOptions);
 
       const affected = dramas.filter((d) => {
         const val = getDramaPropertyValue(d, property);
@@ -636,14 +926,40 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
       });
 
       const patchMap = new Map(updates.map((u) => [u.id, u.patch]));
-      setDramas((prev) =>
-        prev.map((d) => (patchMap.has(d.id) ? { ...d, ...patchMap.get(d.id)! } : d))
+      const nextDramas = dramas.map((d) =>
+        patchMap.has(d.id) ? { ...d, ...patchMap.get(d.id)! } : d
       );
-      await Promise.all(
-        updates.map((u) => supabase.from('dramas').update(u.patch).eq('id', u.id))
+      setDramas(nextDramas);
+      persistSnapshotPatch({ options: nextOptions, dramas: nextDramas });
+
+      await runOrQueue(
+        { kind: 'deleteOption', optionId },
+        async () => {
+          const { error: delErr } = await supabase.from('options').delete().eq('id', optionId);
+          if (delErr) throw delErr;
+        },
+        async () => {
+          await refresh();
+        }
       );
+
+      for (const u of updates) {
+        await runOrQueue(
+          { kind: 'updateDrama', dramaId: u.id, patch: u.patch },
+          async () => {
+            const { error: upErr } = await supabase
+              .from('dramas')
+              .update(u.patch)
+              .eq('id', u.id);
+            if (upErr) throw upErr;
+          },
+          async () => {
+            await refresh();
+          }
+        );
+      }
     },
-    [dramas]
+    [dramas, options, persistSnapshotPatch, refresh, runOrQueue]
   );
 
   const addProperty = useCallback(
@@ -658,24 +974,30 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
         key = `${key}_${Date.now().toString(36).slice(-3)}`;
       }
       const maxOrder = properties.reduce((m, p) => Math.max(m, p.sort_order), -1);
+      const created: PropertyDef = {
+        id: makeClientUuid(),
+        key,
+        label: trimmed,
+        type: input.type,
+        is_system: false,
+        sort_order: maxOrder + 1,
+      };
 
-      const { data, error: insErr } = await supabase
-        .from('properties')
-        .insert({
-          key,
-          label: trimmed,
-          type: input.type,
-          is_system: false,
-          sort_order: maxOrder + 1,
-        })
-        .select('*')
-        .single();
-      if (insErr) throw insErr;
+      const nextProps = [...properties, created];
+      setProperties(nextProps);
+      persistSnapshotPatch({ properties: nextProps });
 
-      const created = data as PropertyDef;
-      setProperties((prev) => [...prev, created]);
+      await runOrQueue(
+        { kind: 'addProperty', prop: created },
+        async () => {
+          const { error: insErr } = await supabase.from('properties').insert(created);
+          if (insErr) throw insErr;
+        },
+        async () => {
+          await refresh();
+        }
+      );
 
-      // Seed default status groups when adding a status property
       if (input.type === 'status') {
         await Promise.all([
           addOption({ property: key, name: 'To-do', color: 'gray', group_name: 'to-do' }),
@@ -686,52 +1008,89 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
 
       return created;
     },
-    [properties, addOption]
+    [addOption, persistSnapshotPatch, properties, refresh, runOrQueue]
   );
 
-  const renameProperty = useCallback(async (propertyId: string, label: string) => {
-    const trimmed = label.trim();
-    if (!trimmed) return;
-    setProperties((prev) =>
-      prev.map((p) => (p.id === propertyId ? { ...p, label: trimmed } : p))
-    );
-    const { error: upErr } = await supabase
-      .from('properties')
-      .update({ label: trimmed })
-      .eq('id', propertyId);
-    if (upErr) throw upErr;
-  }, []);
+  const renameProperty = useCallback(
+    async (propertyId: string, label: string) => {
+      const trimmed = label.trim();
+      if (!trimmed) return;
+      const nextProps = properties.map((p) =>
+        p.id === propertyId ? { ...p, label: trimmed } : p
+      );
+      setProperties(nextProps);
+      persistSnapshotPatch({ properties: nextProps });
 
-  const deleteProperty = useCallback(async (propertyId: string, key: string) => {
-    const { error: delErr } = await supabase.from('properties').delete().eq('id', propertyId);
-    if (delErr) throw delErr;
-    setProperties((prev) => prev.filter((p) => p.id !== propertyId));
-    setOptions((prev) => prev.filter((o) => o.property !== key));
-    await supabase.from('options').delete().eq('property', key);
-  }, []);
+      await runOrQueue(
+        { kind: 'renameProperty', propertyId, label: trimmed },
+        async () => {
+          const { error: upErr } = await supabase
+            .from('properties')
+            .update({ label: trimmed })
+            .eq('id', propertyId);
+          if (upErr) throw upErr;
+        }
+      );
+    },
+    [persistSnapshotPatch, properties, runOrQueue]
+  );
 
-  const reorderProperties = useCallback(async (orderedIds: string[]) => {
-    const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
-    setProperties((prev) =>
-      prev
+  const deleteProperty = useCallback(
+    async (propertyId: string, key: string) => {
+      const nextProps = properties.filter((p) => p.id !== propertyId);
+      const nextOptions = options.filter((o) => o.property !== key);
+      setProperties(nextProps);
+      setOptions(nextOptions);
+      persistSnapshotPatch({ properties: nextProps, options: nextOptions });
+
+      await runOrQueue(
+        { kind: 'deleteProperty', propertyId, key },
+        async () => {
+          const { error: delErr } = await supabase
+            .from('properties')
+            .delete()
+            .eq('id', propertyId);
+          if (delErr) throw delErr;
+          await supabase.from('options').delete().eq('property', key);
+        },
+        async () => {
+          await refresh();
+        }
+      );
+    },
+    [options, persistSnapshotPatch, properties, refresh, runOrQueue]
+  );
+
+  const reorderProperties = useCallback(
+    async (orderedIds: string[]) => {
+      const orderMap = new Map(orderedIds.map((id, idx) => [id, idx]));
+      const nextProps = properties
         .map((p) => (orderMap.has(p.id) ? { ...p, sort_order: orderMap.get(p.id)! } : p))
-        .sort((a, b) => a.sort_order - b.sort_order)
-    );
-    await Promise.all(
-      orderedIds.map((id, idx) =>
-        supabase.from('properties').update({ sort_order: idx }).eq('id', id)
-      )
-    );
-  }, []);
+        .sort((a, b) => a.sort_order - b.sort_order);
+
+      setProperties(nextProps);
+      persistSnapshotPatch({ properties: nextProps });
+
+      await runOrQueue(
+        { kind: 'reorderProperties', orderedIds },
+        async () => {
+          await Promise.all(
+            orderedIds.map((id, idx) =>
+              supabase.from('properties').update({ sort_order: idx }).eq('id', id)
+            )
+          );
+        }
+      );
+    },
+    [persistSnapshotPatch, properties, runOrQueue]
+  );
 
   const applyNotionImport = useCallback(
     async (preview: NotionImportPreview) => {
-      // 1. Add missing options first
       for (const opt of preview.newOptions) {
         await addOption({ property: opt.property, name: opt.name });
       }
 
-      // 2. Insert new dramas (additive, assign rank at bottom if Finished/rated)
       if (preview.toAdd.length > 0) {
         let maxRank = dramas.reduce(
           (m, d) => (d.rank_position !== null && d.rank_position > m ? d.rank_position : m),
@@ -746,7 +1105,6 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
         if (insErr) throw insErr;
       }
 
-      // 3. Apply updates to matched existing dramas
       for (const u of preview.toUpdate) {
         const { error: upErr } = await supabase
           .from('dramas')
@@ -783,7 +1141,6 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
         if (viewErr) throw viewErr;
       }
 
-      // Re-upload bundled images if present in ZIP
       const uploadedCoverMap = new Map<string, { coverUrl: string; thumbUrl: string }>();
       let restoredBanner = payload.settings?.banner || null;
 
@@ -832,12 +1189,16 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
         banner,
         loading,
         offlineFallback,
+        pendingSyncCount,
+        syncingPending,
+        syncError,
         error,
         optionsMap,
         optionsByProperty,
         propertyMap,
         rankNumberMap,
         refresh,
+        syncPendingEdits,
         createDrama,
         updateDrama,
         deleteDrama,

@@ -75,7 +75,18 @@ export function SettingsPage() {
     signOut,
     completeOAuthUrl,
   } = useAuth();
-  const { dramas, views, options, properties, offlineFallback, refresh } = useDramaStore();
+  const {
+    dramas,
+    views,
+    options,
+    properties,
+    offlineFallback,
+    pendingSyncCount,
+    syncingPending,
+    syncError,
+    refresh,
+    syncPendingEdits,
+  } = useDramaStore();
   const update = useUpdate();
 
   const isTauri = isTauriRuntime();
@@ -139,7 +150,11 @@ export function SettingsPage() {
   async function handleSyncNow() {
     setSyncing(true);
     try {
-      await refresh();
+      if (pendingSyncCount > 0) {
+        await syncPendingEdits();
+      } else {
+        await refresh();
+      }
       setSyncedAt(new Date().toLocaleTimeString());
     } finally {
       setSyncing(false);
@@ -665,7 +680,7 @@ export function SettingsPage() {
 
             <button
               type="button"
-              disabled={syncing}
+              disabled={syncing || syncingPending}
               onClick={handleSyncNow}
               style={{
                 borderColor: 'var(--divider-strong)',
@@ -674,8 +689,12 @@ export function SettingsPage() {
               }}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-semibold hover:opacity-85 disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
-              {syncing ? 'Syncing...' : 'Refresh from Supabase'}
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing || syncingPending ? 'animate-spin' : ''}`} />
+              {syncing || syncingPending
+                ? 'Syncing...'
+                : pendingSyncCount > 0
+                  ? `Sync ${pendingSyncCount} queued ${pendingSyncCount === 1 ? 'edit' : 'edits'}`
+                  : 'Refresh from Supabase'}
             </button>
           </div>
 
@@ -699,8 +718,17 @@ export function SettingsPage() {
             ))}
           </div>
 
+          {syncError ? (
+            <div className="mt-3 rounded-xl border-l-2 border-rose-500 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+              Sync error: {syncError}
+            </div>
+          ) : null}
+
           <p style={{ color: 'var(--text-muted)' }} className="mt-3 text-xs">
             Status: {offlineFallback ? 'Offline snapshot active' : 'Online'}
+            {pendingSyncCount > 0
+              ? ` · ${pendingSyncCount} offline ${pendingSyncCount === 1 ? 'edit' : 'edits'} waiting to sync`
+              : ''}
             {syncedAt ? ` · Last refreshed at ${syncedAt}` : ''}
           </p>
         </section>
