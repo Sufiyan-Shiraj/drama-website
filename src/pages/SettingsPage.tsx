@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -9,6 +9,7 @@ import {
   Database,
   Download,
   ExternalLink,
+  HardDriveDownload,
   LogOut,
   Monitor,
   Palette,
@@ -16,10 +17,18 @@ import {
   ShieldAlert,
   ShieldCheck,
   Smartphone,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useDramaStore } from '../hooks/useDramaStore';
 import { useTheme, type PaletteId } from '../hooks/useTheme';
+import {
+  clearOfflineMediaCache,
+  collectUniqueMediaUrls,
+  getOfflineMediaStats,
+  prefetchOfflineMedia,
+  type OfflineMediaStats,
+} from '../lib/offlineMedia';
 import { isTauriRuntime, platform } from '../platform';
 import { getAppPlatformInfo } from '../platform/tauri';
 import { OwnerModeSwitch } from '../components/OwnerModeSwitch';
@@ -80,6 +89,7 @@ export function SettingsPage() {
     views,
     options,
     properties,
+    banner,
     offlineFallback,
     pendingSyncCount,
     syncingPending,
@@ -104,6 +114,24 @@ export function SettingsPage() {
   const [localError, setLocalError] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
+  const [mediaStats, setMediaStats] = useState<OfflineMediaStats | null>(null);
+  const [cachingMedia, setCachingMedia] = useState(false);
+  const [mediaProgress, setMediaProgress] = useState<{ done: number; total: number } | null>(null);
+  const [mediaMessage, setMediaMessage] = useState<string | null>(null);
+
+  const mediaUrls = useMemo(() => collectUniqueMediaUrls(dramas, banner), [dramas, banner]);
+
+  useEffect(() => {
+    let active = true;
+    getOfflineMediaStats(mediaUrls)
+      .then((stats) => {
+        if (active) setMediaStats(stats);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [mediaUrls]);
 
   useEffect(() => {
     if (!isTauri) return;
@@ -161,6 +189,38 @@ export function SettingsPage() {
     }
   }
 
+  async function handleCacheMedia() {
+    if (cachingMedia || mediaUrls.length === 0) return;
+    setCachingMedia(true);
+    setMediaMessage(null);
+    setMediaProgress({ done: 0, total: mediaUrls.length });
+    try {
+      const result = await prefetchOfflineMedia(mediaUrls, (progress) => {
+        setMediaProgress({ done: progress.done, total: progress.total });
+      });
+      const stats = await getOfflineMediaStats(mediaUrls);
+      setMediaStats(stats);
+      if (result.failed > 0) {
+        setMediaMessage(
+          `Cached ${result.cachedCount} images offline (${result.failed} skipped or offline).`
+        );
+      } else {
+        setMediaMessage(`All ${stats.cachedCount} covers & banners ready for offline viewing.`);
+      }
+    } finally {
+      setCachingMedia(false);
+    }
+  }
+
+  async function handleClearMedia() {
+    if (cachingMedia) return;
+    await clearOfflineMediaCache();
+    const stats = await getOfflineMediaStats(mediaUrls);
+    setMediaStats(stats);
+    setMediaProgress(null);
+    setMediaMessage('Cleared offline image cache.');
+  }
+
   const updateBusy =
     update.phase === 'checking' ||
     update.phase === 'downloading' ||
@@ -173,7 +233,7 @@ export function SettingsPage() {
         ? 100
         : null;
 
-  const displayAuthError = localError || authError;
+  const displayAuthError = isOwner && user ? localError : localError || authError;
 
   const versionBadge = !isTauri
     ? 'Web / PWA'
@@ -731,6 +791,76 @@ export function SettingsPage() {
               : ''}
             {syncedAt ? ` · Last refreshed at ${syncedAt}` : ''}
           </p>
+
+          <div
+            style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+            className="mt-4 rounded-xl border p-3.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-semibold">Offline Covers &amp; Banners</div>
+                <div style={{ color: 'var(--text-muted)' }} className="mt-0.5 text-[11px]">
+                  {mediaStats
+                    ? `${mediaStats.cachedCount} of ${mediaUrls.length} unique images cached${
+                        mediaStats.totalBytes > 0 ? ` (${formatBytes(mediaStats.totalBytes)})` : ''
+                      }`
+                    : `${mediaUrls.length} unique images ready to cache`}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {mediaStats && mediaStats.cachedCount > 0 ? (
+                  <button
+                    type="button"
+                    disabled={cachingMedia}
+                    onClick={handleClearMedia}
+                    style={{ borderColor: 'var(--divider-strong)', color: 'var(--text-secondary)' }}
+                    className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium hover:opacity-85 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Clear
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={cachingMedia || mediaUrls.length === 0}
+                  onClick={handleCacheMedia}
+                  style={{
+                    backgroundColor: 'var(--accent)',
+                    color: 'var(--accent-contrast)',
+                  }}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+                >
+                  <HardDriveDownload className="h-3.5 w-3.5" />
+                  {cachingMedia && mediaProgress
+                    ? `Caching ${mediaProgress.done}/${mediaProgress.total}...`
+                    : mediaStats &&
+                        mediaUrls.length > 0 &&
+                        mediaStats.cachedCount >= mediaUrls.length
+                      ? 'Re-verify offline images'
+                      : 'Download all offline'}
+                </button>
+              </div>
+            </div>
+
+            {cachingMedia && mediaProgress && mediaProgress.total > 0 ? (
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-black/25">
+                <div
+                  style={{
+                    width: `${Math.round((mediaProgress.done / mediaProgress.total) * 100)}%`,
+                    backgroundColor: 'var(--accent)',
+                  }}
+                  className="h-full rounded-full transition-all duration-200"
+                />
+              </div>
+            ) : null}
+
+            {mediaMessage ? (
+              <p style={{ color: 'var(--text-secondary)' }} className="mt-2 text-[11px]">
+                {mediaMessage}
+              </p>
+            ) : null}
+          </div>
         </section>
       </main>
     </div>

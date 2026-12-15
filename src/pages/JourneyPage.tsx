@@ -12,6 +12,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
+import { CachedImg } from '../components/CachedImg';
 import { useDramaStore } from '../hooks/useDramaStore';
 import { useTheme } from '../hooks/useTheme';
 import { journeyAudio } from '../journey/audioEngine';
@@ -54,6 +55,7 @@ export function JourneyPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpQuery, setJumpQuery] = useState('');
+  const [jumpFilter, setJumpFilter] = useState<'all' | 'curated'>('all');
   const [scrollFraction, setScrollFraction] = useState(0);
 
   const trackRef = useRef<HTMLDivElement>(null);
@@ -285,6 +287,11 @@ export function JourneyPage() {
   useEffect(() => {
     if (!started) return;
     function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setJumpOpen(false);
+        setMenuOpen(false);
+        return;
+      }
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
@@ -298,9 +305,6 @@ export function JourneyPage() {
       } else if (e.key.toLowerCase() === 'j') {
         e.preventDefault();
         setJumpOpen((v) => !v);
-      } else if (e.key === 'Escape') {
-        setJumpOpen(false);
-        setMenuOpen(false);
       }
     }
     window.addEventListener('keydown', onKeyDown);
@@ -382,12 +386,25 @@ export function JourneyPage() {
     }
   }
 
+  const curatedCount = useMemo(
+    () => resolvedScenes.filter((scene) => scene.isCustom).length,
+    [resolvedScenes]
+  );
+
   const filteredJumpDramas = useMemo(() => {
     const q = jumpQuery.trim().toLowerCase();
     return journeyDramas
-      .map((drama, idx) => ({ drama, idx }))
-      .filter(({ drama }) => !q || drama.title.toLowerCase().includes(q));
-  }, [journeyDramas, jumpQuery]);
+      .map((drama, idx) => ({
+        drama,
+        idx,
+        isCustom: resolvedScenes[idx]?.isCustom ?? false,
+        frameCount: resolvedScenes[idx]?.frames.length ?? 0,
+      }))
+      .filter(({ drama, isCustom }) => {
+        if (jumpFilter === 'curated' && !isCustom) return false;
+        return !q || drama.title.toLowerCase().includes(q);
+      });
+  }, [journeyDramas, jumpFilter, jumpQuery, resolvedScenes]);
 
   const previewDrama = journeyDramas[0] || dramas[0] || null;
   const previewScene =
@@ -416,7 +433,7 @@ export function JourneyPage() {
         }
       >
         {previewBackdrop ? (
-          <img
+          <CachedImg
             src={previewBackdrop}
             alt=""
             className="pointer-events-none absolute inset-0 h-full w-full scale-105 object-cover opacity-40"
@@ -619,7 +636,7 @@ export function JourneyPage() {
           ) : null}
         </div>
 
-        {/* Subtle Bottom-Left Chapter Trigger */}
+        {/* Bottom-Left Chapter Index Trigger */}
         <button
           type="button"
           onClick={() => setJumpOpen(true)}
@@ -634,12 +651,17 @@ export function JourneyPage() {
           }
           className={
             landscapeCompact
-              ? 'absolute bottom-3 left-3.5 z-30 flex items-center gap-1.5 font-mono-num text-[10px] tracking-[0.18em] text-white/65 transition hover:text-amber-200'
-              : 'absolute bottom-6 left-6 z-30 flex items-center gap-1.5 font-mono-num text-[11px] tracking-[0.2em] text-white/60 transition hover:text-amber-200'
+              ? 'absolute bottom-3 left-3.5 z-30 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/50 px-2.5 py-1 font-mono-num text-[10px] tracking-[0.16em] text-white/85 backdrop-blur-md transition hover:border-amber-300/50 hover:text-amber-200'
+              : 'absolute bottom-6 left-6 z-30 flex items-center gap-2 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 font-mono-num text-[11px] tracking-[0.18em] text-white/85 backdrop-blur-md transition hover:border-amber-300/50 hover:text-amber-200'
           }
         >
-          <Compass className="h-3.5 w-3.5" />
-          <span>{totalCount > 0 ? `${String(activeIdx + 1).padStart(2, '0')} / ${String(totalCount).padStart(2, '0')}` : '00 / 00'}</span>
+          <Compass className="h-3.5 w-3.5 text-amber-300/90" />
+          <span>
+            Chapters{' '}
+            {totalCount > 0
+              ? `${String(activeIdx + 1).padStart(2, '0')} / ${String(totalCount).padStart(2, '0')}`
+              : '00 / 00'}
+          </span>
         </button>
 
         {/* Bottom-Right One-Tap Slide Stepper (Prev / Next) */}
@@ -729,6 +751,9 @@ export function JourneyPage() {
             onClick={() => setMenuOpen(false)}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Jump to Drama"
               onClick={(e) => e.stopPropagation()}
               className={
                 landscapeCompact
@@ -848,6 +873,9 @@ export function JourneyPage() {
             onClick={() => setJumpOpen(false)}
           >
             <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Jump to Drama"
               onClick={(e) => e.stopPropagation()}
               className={
                 landscapeCompact
@@ -869,7 +897,7 @@ export function JourneyPage() {
                 </button>
               </div>
 
-              <div className="border-b border-white/10 p-2.5">
+              <div className="space-y-2 border-b border-white/10 p-2.5">
                 <input
                   type="text"
                   value={jumpQuery}
@@ -878,34 +906,75 @@ export function JourneyPage() {
                   autoFocus={!landscapeCompact}
                   className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-1.5 text-xs text-white placeholder:text-slate-400 focus:border-amber-300/60 focus:outline-none"
                 />
+                {curatedCount > 0 ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setJumpFilter('all')}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                        jumpFilter === 'all'
+                          ? 'bg-amber-300/20 text-amber-200'
+                          : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      All ({journeyDramas.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setJumpFilter('curated')}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition ${
+                        jumpFilter === 'curated'
+                          ? 'bg-amber-300/20 text-amber-200'
+                          : 'bg-white/5 text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      Curated Worlds ({curatedCount})
+                    </button>
+                  </div>
+                ) : null}
               </div>
 
               <div className="flex-1 overflow-y-auto p-2">
-                {filteredJumpDramas.map(({ drama, idx }) => {
-                  const isCurrent = idx === activeIdx;
-                  const rank = rankNumberMap.get(drama.id);
-                  return (
-                    <button
-                      key={drama.id}
-                      type="button"
-                      onClick={() => {
-                        setJumpOpen(false);
-                        jumpToIndex(idx);
-                      }}
-                      className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-xs transition ${
-                        isCurrent ? 'bg-amber-300/20 text-amber-100' : 'text-slate-200 hover:bg-white/8'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-medium">{drama.title}</div>
-                        <div className="mt-0.5 flex items-center gap-2 font-mono-num text-[10px] text-slate-400">
-                          {rank !== undefined ? <span>Rank #{rank}</span> : null}
-                          {drama.watch_order !== null ? <span>Order #{drama.watch_order}</span> : null}
+                {filteredJumpDramas.length === 0 ? (
+                  <div className="px-3 py-6 text-center text-xs text-slate-400">
+                    No matching dramas.
+                  </div>
+                ) : (
+                  filteredJumpDramas.map(({ drama, idx, isCustom, frameCount }) => {
+                    const isCurrent = idx === activeIdx;
+                    const rank = rankNumberMap.get(drama.id);
+                    return (
+                      <button
+                        key={drama.id}
+                        type="button"
+                        onClick={() => {
+                          setJumpOpen(false);
+                          jumpToIndex(idx);
+                        }}
+                        className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2 text-left text-xs transition ${
+                          isCurrent ? 'bg-amber-300/20 text-amber-100' : 'text-slate-200 hover:bg-white/8'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate font-medium">{drama.title}</span>
+                            {isCustom ? (
+                              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300/35 bg-amber-300/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+                                <Sparkles className="h-2.5 w-2.5" />
+                                {frameCount > 1 ? `${frameCount} scenes` : 'Curated'}
+                              </span>
+                            ) : null}
+                          </div>
+                          <div className="mt-0.5 flex items-center gap-2 font-mono-num text-[10px] text-slate-400">
+                            {rank !== undefined ? <span>Rank #{rank}</span> : null}
+                            {drama.watch_order !== null ? <span>Order #{drama.watch_order}</span> : null}
+                          </div>
                         </div>
-                      </div>
-                    </button>
-                  );
-                })}
+                      </button>
+                    );
+                  })
+                )}
               </div>
             </div>
           </div>

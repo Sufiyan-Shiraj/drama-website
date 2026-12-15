@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Maximize2, X } from 'lucide-react';
 import type { Drama, DramaOption, PropertyDef } from '../lib/types';
@@ -39,6 +40,28 @@ export function DramaPreviewDrawer({
   onOpenAddProperty,
   onClose,
 }: DramaPreviewDrawerProps) {
+  useEffect(() => {
+    if (!drama) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !e.defaultPrevented) {
+        e.preventDefault();
+        onClose();
+      }
+    }
+    function onCloseOverlay(e: Event) {
+      if (!e.defaultPrevented) {
+        e.preventDefault();
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('drama-close-overlay', onCloseOverlay);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('drama-close-overlay', onCloseOverlay);
+    };
+  }, [drama, onClose]);
+
   if (!drama) return null;
 
   return (

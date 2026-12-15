@@ -20,6 +20,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const exchangedAuthCodes = new Set<string>();
 
 function isAllowedOwner(user: User | null): boolean {
   if (!user?.email || !OWNER_EMAIL) return false;
@@ -43,6 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     if (!nextSession?.user) {
       setEditorialMode(false);
+    } else {
+      setAuthError(null);
     }
     setSession(nextSession);
   }, []);
@@ -58,14 +61,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         hash.get('error_description') ||
         hash.get('error');
       if (errMsg) {
+        const { data: existing } = await supabase.auth.getSession();
+        if (existing.session?.user && isAllowedOwner(existing.session.user)) {
+          await enforceSingleOwner(existing.session);
+          return;
+        }
         setAuthError(errMsg);
         throw new Error(errMsg);
       }
 
       const code = query.get('code');
       if (code) {
+        if (exchangedAuthCodes.has(code)) {
+          const { data: existing } = await supabase.auth.getSession();
+          if (existing.session?.user && isAllowedOwner(existing.session.user)) {
+            await enforceSingleOwner(existing.session);
+            return;
+          }
+        }
+        exchangedAuthCodes.add(code);
         const { data, error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) {
+          const { data: existing } = await supabase.auth.getSession();
+          if (existing.session?.user && isAllowedOwner(existing.session.user)) {
+            await enforceSingleOwner(existing.session);
+            return;
+          }
           setAuthError(error.message);
           throw error;
         }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Archive,
   CheckCircle2,
@@ -66,6 +66,27 @@ export function DataTransferModal({
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    }
+    function onCloseOverlay(e: Event) {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    }
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('drama-close-overlay', onCloseOverlay, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('drama-close-overlay', onCloseOverlay, true);
+    };
+  }, [onClose]);
 
   async function handleExportCsv() {
     setErrMsg(null);

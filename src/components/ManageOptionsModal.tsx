@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { NOTION_COLOR_LABELS, NOTION_COLOR_ORDER, getNotionPillVars } from '../lib/colors';
 import type { Drama, DramaOption, NotionColor, PropertyDef } from '../lib/types';
@@ -61,6 +61,27 @@ export function ManageOptionsModal({
   const [colorPickerId, setColorPickerId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    }
+    function onCloseOverlay(e: Event) {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    }
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('drama-close-overlay', onCloseOverlay, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('drama-close-overlay', onCloseOverlay, true);
+    };
+  }, [onClose]);
 
   const activeProp = optionProperties.find((p) => p.key === selectedPropKey);
   const currentOptions = optionsByProperty.get(selectedPropKey) || [];

@@ -44,8 +44,29 @@ fn updates_on(updates: State<'_, UpdatesOn>) -> bool {
     updates.0
 }
 
+#[cfg(target_os = "windows")]
+fn clear_legacy_webview_service_worker() {
+    // Previous builds registered a Workbox PWA service worker inside WebView2
+    // (`http://tauri.localhost/`), which froze `index.html` to older UI bundles
+    // across desktop auto-updates. Remove only the SW store before WebView2 boots
+    // so Local Storage auth sessions and IndexedDB snapshots remain untouched.
+    if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
+        let sw_dir = std::path::PathBuf::from(local_app_data)
+            .join("com.dramaranking.app")
+            .join("EBWebView")
+            .join("Default")
+            .join("Service Worker");
+        if sw_dir.exists() {
+            let _ = std::fs::remove_dir_all(&sw_dir);
+        }
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(target_os = "windows")]
+    clear_legacy_webview_service_worker();
+
     let context = tauri::generate_context!();
     // Self-updates require a release bundle signed with a configured updater pubkey
     // (matches wisp-launcher's pattern so unsigned dev builds skip updater setup cleanly).

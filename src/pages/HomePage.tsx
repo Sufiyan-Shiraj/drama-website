@@ -1,13 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AddPropertyModal } from '../components/AddPropertyModal';
-import { DataTransferModal } from '../components/DataTransferModal';
-import { DramaPreviewDrawer } from '../components/DramaPreviewDrawer';
 import { HeroBanner } from '../components/HeroBanner';
-import { ManageOptionsModal } from '../components/ManageOptionsModal';
 import { RankingGallery } from '../components/RankingGallery';
 import { ViewToolbar } from '../components/ViewToolbar';
-import { WatchOrderTable } from '../components/WatchOrderTable';
 import { useAuth } from '../hooks/useAuth';
 import { useDramaStore } from '../hooks/useDramaStore';
 import { useTheme } from '../hooks/useTheme';
@@ -19,6 +14,22 @@ import {
   sortDramas,
 } from '../lib/viewEngine';
 import { getAndroidBridge } from '../platform/tauri';
+
+const AddPropertyModal = lazy(() =>
+  import('../components/AddPropertyModal').then((m) => ({ default: m.AddPropertyModal }))
+);
+const DataTransferModal = lazy(() =>
+  import('../components/DataTransferModal').then((m) => ({ default: m.DataTransferModal }))
+);
+const DramaPreviewDrawer = lazy(() =>
+  import('../components/DramaPreviewDrawer').then((m) => ({ default: m.DramaPreviewDrawer }))
+);
+const ManageOptionsModal = lazy(() =>
+  import('../components/ManageOptionsModal').then((m) => ({ default: m.ManageOptionsModal }))
+);
+const WatchOrderTable = lazy(() =>
+  import('../components/WatchOrderTable').then((m) => ({ default: m.WatchOrderTable }))
+);
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -253,7 +264,6 @@ export function HomePage() {
         onSearchChange={setSearchQuery}
         properties={properties}
         optionsByProperty={optionsByProperty}
-        isOwner={isOwner}
         canEdit={canEdit}
         palette={palette}
         onPaletteChange={setPalette}
@@ -298,16 +308,25 @@ export function HomePage() {
             ))}
           </div>
         ) : activeView?.layout === 'table' ? (
-          <WatchOrderTable
-            dramas={activeDramas}
-            config={activeView.config || {}}
-            propertyMap={propertyMap}
-            optionsMap={optionsMap}
-            optionsByProperty={optionsByProperty}
-            isOwner={canEdit}
-            onUpdateConfig={handleUpdateConfig}
-            onSelectDrama={handleSelectDrama}
-          />
+          <Suspense
+            fallback={
+              <div
+                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                className="mt-8 h-64 animate-pulse rounded-xl border"
+              />
+            }
+          >
+            <WatchOrderTable
+              dramas={activeDramas}
+              config={activeView.config || {}}
+              propertyMap={propertyMap}
+              optionsMap={optionsMap}
+              optionsByProperty={optionsByProperty}
+              isOwner={canEdit}
+              onUpdateConfig={handleUpdateConfig}
+              onSelectDrama={handleSelectDrama}
+            />
+          </Suspense>
         ) : (
           <RankingGallery
             dramas={activeDramas}
@@ -331,64 +350,66 @@ export function HomePage() {
         )}
       </main>
 
-      <DramaPreviewDrawer
-        drama={selectedDrama}
-        rankNumber={selectedDrama ? rankNumberMap.get(selectedDrama.id) : undefined}
-        properties={properties}
-        optionsMap={optionsMap}
-        optionsByProperty={optionsByProperty}
-        isOwner={isOwner}
-        canEdit={canEdit}
-        editorialMode={editorialMode}
-        onToggleEditorialMode={setEditorialMode}
-        onUpdateDrama={updateDrama}
-        onDeleteDrama={deleteDrama}
-        onCreateOption={(property, name) => addOption({ property, name })}
-        onOpenManageOptions={(key) => setManageOptionsProp(key)}
-        onOpenAddProperty={() => setAddPropertyOpen(true)}
-        onClose={() => setSelectedDramaId(null)}
-      />
-
-      {canEdit && manageOptionsProp ? (
-        <ManageOptionsModal
-          initialPropertyKey={manageOptionsProp}
+      <Suspense fallback={null}>
+        <DramaPreviewDrawer
+          drama={selectedDrama}
+          rankNumber={selectedDrama ? rankNumberMap.get(selectedDrama.id) : undefined}
           properties={properties}
+          optionsMap={optionsMap}
           optionsByProperty={optionsByProperty}
-          dramas={dramas}
-          onAddOption={addOption}
-          onRenameOption={renameOption}
-          onRecolorOption={recolorOption}
-          onReorderOptions={reorderOptions}
-          onDeleteOption={deleteOption}
-          onClose={() => setManageOptionsProp(null)}
+          isOwner={isOwner}
+          canEdit={canEdit}
+          editorialMode={editorialMode}
+          onToggleEditorialMode={setEditorialMode}
+          onUpdateDrama={updateDrama}
+          onDeleteDrama={deleteDrama}
+          onCreateOption={(property, name) => addOption({ property, name })}
+          onOpenManageOptions={(key) => setManageOptionsProp(key)}
+          onOpenAddProperty={() => setAddPropertyOpen(true)}
+          onClose={() => setSelectedDramaId(null)}
         />
-      ) : null}
 
-      {canEdit && addPropertyOpen ? (
-        <AddPropertyModal
-          properties={properties}
-          onAddProperty={addProperty}
-          onRenameProperty={renameProperty}
-          onDeleteProperty={deleteProperty}
-          onReorderProperties={reorderProperties}
-          onClose={() => setAddPropertyOpen(false)}
-        />
-      ) : null}
+        {canEdit && manageOptionsProp ? (
+          <ManageOptionsModal
+            initialPropertyKey={manageOptionsProp}
+            properties={properties}
+            optionsByProperty={optionsByProperty}
+            dramas={dramas}
+            onAddOption={addOption}
+            onRenameOption={renameOption}
+            onRecolorOption={recolorOption}
+            onReorderOptions={reorderOptions}
+            onDeleteOption={deleteOption}
+            onClose={() => setManageOptionsProp(null)}
+          />
+        ) : null}
 
-      {canEdit && dataModalOpen ? (
-        <DataTransferModal
-          allDramas={dramas}
-          filteredDramas={activeDramas}
-          properties={properties}
-          options={options}
-          views={views}
-          banner={banner}
-          visibleColumns={visibleColumns}
-          onApplyNotionImport={applyNotionImport}
-          onRestoreBackup={restoreBackup}
-          onClose={() => setDataModalOpen(false)}
-        />
-      ) : null}
+        {canEdit && addPropertyOpen ? (
+          <AddPropertyModal
+            properties={properties}
+            onAddProperty={addProperty}
+            onRenameProperty={renameProperty}
+            onDeleteProperty={deleteProperty}
+            onReorderProperties={reorderProperties}
+            onClose={() => setAddPropertyOpen(false)}
+          />
+        ) : null}
+
+        {canEdit && dataModalOpen ? (
+          <DataTransferModal
+            allDramas={dramas}
+            filteredDramas={activeDramas}
+            properties={properties}
+            options={options}
+            views={views}
+            banner={banner}
+            visibleColumns={visibleColumns}
+            onApplyNotionImport={applyNotionImport}
+            onRestoreBackup={restoreBackup}
+            onClose={() => setDataModalOpen(false)}
+          />
+        ) : null}
+      </Suspense>
     </div>
   );
 }

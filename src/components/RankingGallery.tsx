@@ -30,6 +30,7 @@ import { formatReleaseDate } from '../lib/formatters';
 import type { Drama, DramaOption, PropertyDef, ViewConfig } from '../lib/types';
 import { groupDramas } from '../lib/viewEngine';
 import { platform } from '../platform';
+import { CachedImg } from './CachedImg';
 import { OptionPill } from './OptionPill';
 import { PropertyCellValue } from './PropertyCellValue';
 import { RatingRing } from './RatingRing';
@@ -228,7 +229,7 @@ function EditorialIndexRow({
 
         {imgSrc ? (
           <div className={`poster-soft-edge aspect-video shrink-0 overflow-hidden ${inlineStillClass}`}>
-            <img
+            <CachedImg
               src={imgSrc}
               alt={drama.title}
               loading="lazy"
@@ -400,7 +401,7 @@ function StickyCinemaStage({
           className="poster-soft-edge group relative aspect-video w-full cursor-pointer overflow-hidden shadow-[0_18px_48px_-20px_rgba(0,0,0,0.42)]"
         >
           {prevSrc ? (
-            <img
+            <CachedImg
               src={prevSrc}
               alt=""
               aria-hidden="true"
@@ -410,7 +411,7 @@ function StickyCinemaStage({
             />
           ) : null}
           {activeSrc ? (
-            <img
+            <CachedImg
               key={activeSrc}
               src={activeSrc}
               alt={drama.title}

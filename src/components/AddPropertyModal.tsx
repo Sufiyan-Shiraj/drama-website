@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
 import type { PropertyDef, PropertyType } from '../lib/types';
 
@@ -35,6 +35,27 @@ export function AddPropertyModal({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    }
+    function onCloseOverlay(e: Event) {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+    }
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('drama-close-overlay', onCloseOverlay, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('drama-close-overlay', onCloseOverlay, true);
+    };
+  }, [onClose]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();

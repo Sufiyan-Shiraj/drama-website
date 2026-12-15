@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/theme.css';
 import { App } from './App';
+import { isTauriRuntime } from './platform';
 import { getAndroidBridge } from './platform/tauri';
 
 interface NativeSafeInsets {
@@ -33,6 +34,35 @@ if (typeof window !== 'undefined') {
       applyNativeSafeInsets(parsed);
     } catch {
       // Ignore malformed insets JSON
+    }
+  }
+
+  if ('serviceWorker' in navigator) {
+    if (isTauriRuntime()) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then(async (regs) => {
+          if (regs.length === 0) return;
+          const hadController = Boolean(navigator.serviceWorker.controller);
+          await Promise.all(regs.map((r) => r.unregister()));
+          if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(
+              keys
+                .filter((k) => k.startsWith('workbox-precache'))
+                .map((k) => caches.delete(k))
+            );
+          }
+          if (hadController && !sessionStorage.getItem('tauri-sw-cleaned')) {
+            sessionStorage.setItem('tauri-sw-cleaned', '1');
+            window.location.reload();
+          }
+        })
+        .catch(() => {});
+    } else if (import.meta.env.PROD) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      });
     }
   }
 }

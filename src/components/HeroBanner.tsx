@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, ImagePlus, Link as LinkIcon, LogIn, LogOut, MoveVertical, Settings } from 'lucide-react';
+import { ImagePlus, Link as LinkIcon, LogIn, LogOut, MoveVertical, Settings } from 'lucide-react';
 import { uploadBannerImage } from '../lib/media';
 import type { BannerSetting } from '../lib/types';
 import { isTauriRuntime, platform } from '../platform';
+import { CachedImg } from './CachedImg';
 import { OwnerModeSwitch } from './OwnerModeSwitch';
 
 interface HeroBannerProps {
@@ -83,7 +84,7 @@ export function HeroBanner({
       {/* Full-bleed edge-to-edge Hero Banner */}
       <div className="relative h-[220px] w-full sm:h-[320px] md:h-[420px] lg:h-[500px]">
         {banner?.url ? (
-          <img
+          <CachedImg
             src={banner.url}
             alt="Drama Ranking banner"
             className="h-full w-full object-cover transition-[object-position] duration-200"
@@ -212,19 +213,7 @@ export function HeroBanner({
             ) : null}
           </div>
 
-          <div className="flex w-full flex-wrap items-center justify-between gap-2.5 sm:w-auto sm:justify-end sm:gap-3">
-            <Link
-              to="/journey"
-              style={{
-                backgroundColor: 'var(--accent)',
-                color: 'var(--accent-contrast)',
-              }}
-              className="inline-flex min-h-[36px] items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold shadow-sm transition hover:scale-[1.02] hover:opacity-90"
-            >
-              <Compass className="h-3.5 w-3.5" />
-              <span>Start Journey</span>
-            </Link>
-
+          <div className="flex w-full flex-wrap items-center justify-end gap-2.5 sm:w-auto sm:gap-3">
             {isOwner && ownerEmail ? (
               <div className="flex flex-wrap items-center gap-2 text-xs sm:gap-3">
                 <OwnerModeSwitch

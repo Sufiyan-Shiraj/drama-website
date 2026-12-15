@@ -20,12 +20,43 @@ export default defineConfig(({ mode }) => {
         ignored: ['**/src-tauri/**'],
       },
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) return;
+            if (/[\\/](@tiptap|prosemirror-|orderedmap|rope-sequence)[\\/]/.test(id)) {
+              return 'vendor-editor';
+            }
+            if (/[\\/](jszip|pako|papaparse|lie|immediate|setimmediate)[\\/]/.test(id)) {
+              return 'vendor-export';
+            }
+            if (/[\\/]@supabase[\\/]/.test(id)) {
+              return 'vendor-supabase';
+            }
+            if (/[\\/]@dnd-kit[\\/]/.test(id)) {
+              return 'vendor-dnd';
+            }
+            if (/[\\/]lucide-react[\\/]/.test(id)) {
+              return 'vendor-icons';
+            }
+            if (/[\\/](react-router|@remix-run)[\\/]/.test(id)) {
+              return 'vendor-router';
+            }
+            if (/[\\/](react-dom|react|scheduler)[\\/]/.test(id)) {
+              return 'vendor-react';
+            }
+          },
+        },
+      },
+    },
     plugins: [
       react(),
       tailwindcss(),
       VitePWA({
+        injectRegister: false,
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'pwa-192x192.png', 'pwa-512x512.png'],
+        includeAssets: ['icon.svg', 'pwa-192x192.png', 'pwa-512x512.png', 'tauri-sw-guard.js'],
         manifest: {
           name: 'Drama Ranking',
           short_name: 'Drama Ranking',
@@ -49,6 +80,7 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          importScripts: ['/tauri-sw-guard.js'],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           navigateFallback: '/index.html',
           runtimeCaching: [

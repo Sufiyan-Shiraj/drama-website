@@ -14,7 +14,6 @@ import {
   Pencil,
   Plus,
   Search,
-  Settings,
   Settings2,
   SlidersHorizontal,
   Trash2,
@@ -23,7 +22,6 @@ import {
 import type { PaletteId } from '../hooks/useTheme';
 import type { DramaOption, FilterGroup, PropertyDef, SavedView, SortRule, ViewConfig } from '../lib/types';
 import { countActiveFilterRules } from '../lib/viewEngine';
-import { isTauriRuntime } from '../platform';
 import { FilterPopover, GroupPopover, SortPopover } from './FilterSortGroupMenus';
 
 const PALETTES: Array<{ id: PaletteId; label: string; swatch: string }> = [
@@ -39,7 +37,6 @@ interface ViewToolbarProps {
   onSearchChange: (q: string) => void;
   properties: PropertyDef[];
   optionsByProperty: Map<string, DramaOption[]>;
-  isOwner: boolean;
   canEdit: boolean;
   palette: PaletteId;
   onPaletteChange: (p: PaletteId) => void;
@@ -62,7 +59,6 @@ export function ViewToolbar({
   onSearchChange,
   properties,
   optionsByProperty,
-  isOwner,
   canEdit,
   palette,
   onPaletteChange,
@@ -481,18 +477,6 @@ export function ViewToolbar({
               })}
             </div>
 
-            {isTauriRuntime() || isOwner ? (
-              <Link
-                to="/settings"
-                style={{ borderColor: 'var(--divider)', color: 'var(--text-secondary)' }}
-                className="hidden items-center gap-1 rounded-full border p-1.5 text-xs font-medium hover:opacity-80 md:order-2 md:inline-flex"
-                title="Settings & Updates (Ctrl+,)"
-                aria-label="Settings"
-              >
-                <Settings className="h-3.5 w-3.5" />
-              </Link>
-            ) : null}
-
             {canEdit ? (
               <button
                 type="button"
@@ -908,17 +892,6 @@ export function ViewToolbar({
                   <span className="md:hidden lg:inline">Data</span>
                 </button>
               </>
-            ) : null}
-
-            {isTauriRuntime() || isOwner ? (
-              <Link
-                to="/settings"
-                style={{ borderColor: 'var(--divider)', color: 'var(--text-secondary)' }}
-                className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium hover:opacity-80 md:hidden"
-              >
-                <Settings className="h-3.5 w-3.5 shrink-0" />
-                <span>Settings</span>
-              </Link>
             ) : null}
           </div>
         </div>

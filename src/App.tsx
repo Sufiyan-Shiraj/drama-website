@@ -1,13 +1,35 @@
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { UpdatePromptModal } from './components/UpdatePromptModal';
 import { AuthProvider } from './hooks/useAuth';
 import { DramaStoreProvider } from './hooks/useDramaStore';
-import { DramaDetailPage } from './pages/DramaDetailPage';
 import { HomePage } from './pages/HomePage';
-import { JourneyPage } from './pages/JourneyPage';
-import { LoginPage } from './pages/LoginPage';
-import { SettingsPage } from './pages/SettingsPage';
+
+const DramaDetailPage = lazy(() =>
+  import('./pages/DramaDetailPage').then((m) => ({ default: m.DramaDetailPage }))
+);
+const JourneyPage = lazy(() =>
+  import('./pages/JourneyPage').then((m) => ({ default: m.JourneyPage }))
+);
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage }))
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage }))
+);
+
+function RouteLoadingFallback() {
+  return (
+    <div className="theme-canvas flex min-h-screen items-center justify-center">
+      <div
+        style={{ color: 'var(--text-muted)' }}
+        className="font-mono-num text-xs uppercase tracking-[0.2em]"
+      >
+        Loading...
+      </div>
+    </div>
+  );
+}
 
 function GlobalShortcutsAndBack() {
   const navigate = useNavigate();
@@ -75,14 +97,16 @@ export function App() {
         <BrowserRouter>
           <GlobalShortcutsAndBack />
           <UpdatePromptModal />
-          <Routes>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/journey" element={<JourneyPage />} />
-            <Route path="/drama/:id" element={<DramaDetailPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<RouteLoadingFallback />}>
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/journey" element={<JourneyPage />} />
+              <Route path="/drama/:id" element={<DramaDetailPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </DramaStoreProvider>
     </AuthProvider>

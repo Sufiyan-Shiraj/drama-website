@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import {
   AlignLeft,
   Calendar,
@@ -27,10 +27,15 @@ import type {
   TipTapDoc,
 } from '../lib/types';
 import { platform } from '../platform';
+import { CachedImg } from './CachedImg';
 import { OptionPicker } from './OptionPicker';
 import { PropertyCellValue } from './PropertyCellValue';
 import { RatingRing } from './RatingRing';
-import { TipTapNoteEditor } from './TipTapNoteEditor';
+import { RichNotePreview } from './RichNotePreview';
+
+const TipTapNoteEditor = lazy(() =>
+  import('./TipTapNoteEditor').then((m) => ({ default: m.TipTapNoteEditor }))
+);
 
 interface DramaDetailContentProps {
   drama: Drama;
@@ -264,7 +269,7 @@ export function DramaDetailContent({
       <div className="group relative overflow-hidden">
         <div className="poster-soft-edge relative aspect-video w-full overflow-hidden bg-black/20">
           {drama.cover_path ? (
-            <img
+            <CachedImg
               src={drama.cover_path}
               alt={drama.title}
               className="h-full w-full object-cover transition-all duration-300"
@@ -581,11 +586,24 @@ export function DramaDetailContent({
             <AlignLeft className="h-3.5 w-3.5" />
             <span>Note</span>
           </div>
-          <TipTapNoteEditor
-            note={drama.note}
-            isOwner={isOwner}
-            onSave={(nextNote: TipTapDoc | null) => handleFieldSave('note', nextNote)}
-          />
+          {isOwner ? (
+            <Suspense
+              fallback={
+                <div
+                  style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
+                  className="h-24 animate-pulse rounded-lg border"
+                />
+              }
+            >
+              <TipTapNoteEditor
+                note={drama.note}
+                isOwner={isOwner}
+                onSave={(nextNote: TipTapDoc | null) => handleFieldSave('note', nextNote)}
+              />
+            </Suspense>
+          ) : (
+            <RichNotePreview note={drama.note} className="text-sm leading-relaxed" />
+          )}
         </div>
 
         {/* Owner Delete Drama */}

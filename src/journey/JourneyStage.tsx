@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
+import { CachedImg } from '../components/CachedImg';
 import { extractNotePlainText } from '../lib/formatters';
 import type { Drama, DramaOption } from '../lib/types';
 import { BridgeOverlay } from './BridgeOverlay';
@@ -277,7 +278,7 @@ export function JourneyStage({
         {frames.length > 0 && frames.some((f) => f.backdrop) ? (
           frames.map((frame, idx) =>
             frame.backdrop ? (
-              <img
+              <CachedImg
                 key={`${frame.backdrop}-${idx}`}
                 src={frame.backdrop}
                 alt={drama.title}
@@ -288,7 +289,7 @@ export function JourneyStage({
             ) : null
           )
         ) : backdropSrc ? (
-          <img
+          <CachedImg
             src={backdropSrc}
             alt={drama.title}
             decoding="async"

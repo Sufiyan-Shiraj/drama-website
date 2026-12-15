@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, ChevronDown, ChevronRight } from 'lucide-react';
 import { getNotionPillVars } from '../lib/colors';
 import type { Drama, DramaOption, PropertyDef, SortRule, ViewConfig } from '../lib/types';
 import { groupDramas } from '../lib/viewEngine';
+import { CachedImg } from './CachedImg';
 import { PropertyCellValue } from './PropertyCellValue';
 
 interface WatchOrderTableProps {
@@ -188,7 +189,7 @@ export function WatchOrderTable({
                     </span>
                   )}
                   {thumb ? (
-                    <img
+                    <CachedImg
                       src={thumb}
                       alt=""
                       loading="lazy"
