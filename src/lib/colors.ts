@@ -57,3 +57,10 @@ export function pickAutoColor(index: number): NotionColor {
   const palette = NOTION_COLOR_ORDER.filter((c) => c !== 'default');
   return palette[Math.abs(index) % palette.length];
 }
+
+export function pickRandomColor(exclude?: NotionColor): NotionColor {
+  const palette = NOTION_COLOR_ORDER.filter((c) => c !== 'default');
+  const pool = exclude ? palette.filter((c) => c !== exclude) : palette;
+  const source = pool.length > 0 ? pool : palette;
+  return source[Math.floor(Math.random() * source.length)];
+}

@@ -8,13 +8,14 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { pickAutoColor } from '../lib/colors';
+import { pickRandomColor } from '../lib/colors';
 import type { FullBackupPayload, NotionImportPreview } from '../lib/exportImport';
 import {
   buildDramaUpdatePatch,
   computeFractionalRank,
   getDramaPropertyValue,
   slugifyTitle,
+  sortOptionsAlpha,
 } from '../lib/formatters';
 import { uploadBannerImage, uploadDramaCover } from '../lib/media';
 import {
@@ -329,14 +330,20 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
   }, [options]);
 
   const optionsByProperty = useMemo(() => {
+    const typeByProp = new Map(properties.map((p) => [p.key, p.type]));
     const map = new Map<string, DramaOption[]>();
     for (const opt of options) {
       const list = map.get(opt.property);
       if (list) list.push(opt);
       else map.set(opt.property, [opt]);
     }
+    for (const [key, list] of map.entries()) {
+      if (typeByProp.get(key) !== 'status') {
+        map.set(key, sortOptionsAlpha(list));
+      }
+    }
     return map;
-  }, [options]);
+  }, [options, properties]);
 
   const propertyMap = useMemo(() => {
     const map = new Map<string, PropertyDef>();
@@ -755,7 +762,7 @@ export function DramaStoreProvider({ children }: { children: ReactNode }) {
 
       const propOpts = options.filter((o) => o.property === input.property);
       const maxOrder = propOpts.reduce((m, o) => Math.max(m, o.sort_order), -1);
-      const color = input.color || pickAutoColor(propOpts.length);
+      const color = input.color || pickRandomColor();
       const created: DramaOption = {
         id: makeClientUuid(),
         property: input.property,

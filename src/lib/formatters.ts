@@ -1,4 +1,16 @@
-import type { Drama, TipTapDoc, TipTapNode } from './types';
+import type { Drama, DramaOption, TipTapDoc, TipTapNode } from './types';
+
+export function sortStringsAlpha(items: readonly string[]): string[] {
+  return [...items].sort((a, b) =>
+    a.localeCompare(b, undefined, { sensitivity: 'base' })
+  );
+}
+
+export function sortOptionsAlpha(opts: readonly DramaOption[]): DramaOption[] {
+  return [...opts].sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+  );
+}
 
 const MONTHS = [
   'January',

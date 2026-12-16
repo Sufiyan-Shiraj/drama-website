@@ -1,5 +1,10 @@
 import { Check, ExternalLink, Square } from 'lucide-react';
-import { formatCompactUrl, formatReleaseDate, getDramaPropertyValue } from '../lib/formatters';
+import {
+  formatCompactUrl,
+  formatReleaseDate,
+  getDramaPropertyValue,
+  sortStringsAlpha,
+} from '../lib/formatters';
 import type { Drama, DramaOption, PropertyDef } from '../lib/types';
 import { platform } from '../platform';
 import { OptionPill } from './OptionPill';
@@ -139,7 +144,7 @@ export function PropertyCellValue({
   }
 
   if (propertyDef?.type === 'multi-select' || Array.isArray(val)) {
-    const arr = Array.isArray(val) ? val.map(String) : [];
+    const arr = Array.isArray(val) ? sortStringsAlpha(val.map(String)) : [];
     if (arr.length === 0) return null;
     return (
       <div

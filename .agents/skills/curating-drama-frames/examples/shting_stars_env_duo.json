@@ -1,0 +1,28 @@
+{
+  "name": "shting_stars_env_duo",
+  "skip_start_sec": 90,
+  "skip_end_sec": 180,
+  "step_sec": 12,
+  "max_per_episode": 3,
+  "min_hash_distance": 12,
+  "min_mean_luma": 24,
+  "max_mean_luma": 115,
+  "subtitle_band": [
+    0.78,
+    0.96
+  ],
+  "subtitle_hard_reject_score": 0.85,
+  "prefer_shot_mode": "environmental_duo",
+  "target_hue_deg": null,
+  "weights": {
+    "sharpness": 1.4,
+    "clean_frame": 0.6,
+    "lighting": 2.0,
+    "color_harmony": 2.1,
+    "subtitle_cleanliness": 2.2,
+    "negative_space": 1.3,
+    "pose_calm": 1.8,
+    "shot_scale": 2.8,
+    "depth_separation": 0.65
+  }
+}

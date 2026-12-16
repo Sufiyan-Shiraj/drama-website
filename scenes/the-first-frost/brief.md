@@ -6,6 +6,6 @@ Soundtrack: 像晴天像雨天 (Like a Sunny Day, Like a Rainy Day) — Silence 
 Characters: High-school Sang Yan (grey-black varsity hoodie, left) & Wen Yifan (Beiyu uniform with ponytail and chopsticks, right)
 Entrance: bridge (mist) emerging from cold blue evening mist into the diner window
 Hero frame: Ep 18 @ 36:42.80 — both leads leaned across the noodle bowls holding direct eye contact with open eyes and full tabletop reflection
-Extra frames: Ep 18 @ 35:00.80 — Wen Yifan looking straight at Sang Yan with eyes open while holding chopsticks across the table
+Extra frames: Ep 29 @ 27:17 — adult Sang Yan & Wen Yifan walking side by side beneath the night market glow
 Exit: bridge (mist) softening back into winter street mist
 Data shown on frames: opening (rank, title, genres, tags, note), second (title, genres, tags, cast, note)

@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Check, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { NOTION_COLOR_LABELS, NOTION_COLOR_ORDER, getNotionPillVars } from '../lib/colors';
+import { ArrowDown, ArrowUp, Check, Pencil, Plus, Shuffle, Trash2, X } from 'lucide-react';
+import {
+  NOTION_COLOR_LABELS,
+  NOTION_COLOR_ORDER,
+  getNotionPillVars,
+  pickRandomColor,
+} from '../lib/colors';
 import type { Drama, DramaOption, NotionColor, PropertyDef } from '../lib/types';
 import { getDramaPropertyValue } from '../lib/formatters';
 import { OptionPill } from './OptionPill';
@@ -54,7 +59,7 @@ export function ManageOptionsModal({
   );
 
   const [newName, setNewName] = useState('');
-  const [newColor, setNewColor] = useState<NotionColor>('blue');
+  const [newColor, setNewColor] = useState<NotionColor | 'random'>('random');
   const [newGroup, setNewGroup] = useState<'to-do' | 'in-progress' | 'complete'>('to-do');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState('');
@@ -102,7 +107,7 @@ export function ManageOptionsModal({
       await onAddOption({
         property: selectedPropKey,
         name: newName.trim(),
-        color: newColor,
+        color: newColor === 'random' ? pickRandomColor() : newColor,
         group_name: isStatus ? newGroup : null,
       });
       setNewName('');
@@ -216,7 +221,7 @@ export function ManageOptionsModal({
 
           <select
             value={newColor}
-            onChange={(e) => setNewColor(e.target.value as NotionColor)}
+            onChange={(e) => setNewColor(e.target.value as NotionColor | 'random')}
             style={{
               borderColor: 'var(--divider-strong)',
               backgroundColor: 'var(--surface-solid)',
@@ -224,6 +229,7 @@ export function ManageOptionsModal({
             }}
             className="rounded border px-2 py-1.5 text-xs"
           >
+            <option value="random">Random color</option>
             {NOTION_COLOR_ORDER.map((c) => (
               <option key={c} value={c}>
                 {NOTION_COLOR_LABELS[c]}
@@ -369,26 +375,30 @@ export function ManageOptionsModal({
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
-                      <button
-                        type="button"
-                        disabled={idx === 0}
-                        onClick={() => moveOption(idx, -1)}
-                        style={{ color: 'var(--text-muted)' }}
-                        className="p-1 disabled:opacity-25"
-                        title="Move up"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === currentOptions.length - 1}
-                        onClick={() => moveOption(idx, 1)}
-                        style={{ color: 'var(--text-muted)' }}
-                        className="p-1 disabled:opacity-25"
-                        title="Move down"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
+                      {isStatus ? (
+                        <>
+                          <button
+                            type="button"
+                            disabled={idx === 0}
+                            onClick={() => moveOption(idx, -1)}
+                            style={{ color: 'var(--text-muted)' }}
+                            className="p-1 disabled:opacity-25"
+                            title="Move up"
+                          >
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={idx === currentOptions.length - 1}
+                            onClick={() => moveOption(idx, 1)}
+                            style={{ color: 'var(--text-muted)' }}
+                            className="p-1 disabled:opacity-25"
+                            title="Move down"
+                          >
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                        </>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(isDeleting ? null : opt.id)}
@@ -402,6 +412,22 @@ export function ManageOptionsModal({
 
                   {isColorOpen ? (
                     <div className="mt-2 flex flex-wrap gap-1.5 pl-1">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await onRecolorOption(opt.id, pickRandomColor(opt.color));
+                        }}
+                        style={{
+                          borderColor: 'var(--divider-strong)',
+                          backgroundColor: 'var(--surface-hover)',
+                          color: 'var(--text-primary)',
+                        }}
+                        className="inline-flex items-center gap-1 rounded border px-2 py-0.5 text-[11px] font-medium hover:opacity-85"
+                        title="Pick a random color"
+                      >
+                        <Shuffle className="h-3 w-3" />
+                        <span>Random</span>
+                      </button>
                       {NOTION_COLOR_ORDER.map((c) => {
                         const v = getNotionPillVars(c);
                         return (

@@ -26,7 +26,7 @@ import {
   Users,
 } from 'lucide-react';
 import { getNotionPillVars } from '../lib/colors';
-import { formatReleaseDate } from '../lib/formatters';
+import { formatReleaseDate, sortStringsAlpha } from '../lib/formatters';
 import type { Drama, DramaOption, PropertyDef, ViewConfig } from '../lib/types';
 import { groupDramas } from '../lib/viewEngine';
 import { platform } from '../platform';
@@ -78,9 +78,10 @@ function OpenPillLine({
   icon?: 'cast' | 'genres' | 'tags';
 }) {
   if (!items || items.length === 0) return null;
-  const limit = compact && !expanded && items.length > 5 ? 4 : items.length;
-  const shown = items.slice(0, limit);
-  const hiddenCount = items.length - shown.length;
+  const sortedItems = sortStringsAlpha(items);
+  const limit = compact && !expanded && sortedItems.length > 5 ? 4 : sortedItems.length;
+  const shown = sortedItems.slice(0, limit);
+  const hiddenCount = sortedItems.length - shown.length;
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -458,7 +459,7 @@ function StickyCinemaStage({
           {drama.cast.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <Users style={{ color: 'var(--text-muted)' }} className="h-3.5 w-3.5" />
-              {drama.cast.map((actor) => (
+              {sortStringsAlpha(drama.cast).map((actor) => (
                 <OptionPill
                   key={actor}
                   label={actor}
@@ -471,7 +472,7 @@ function StickyCinemaStage({
           {drama.genres.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <Film style={{ color: 'var(--text-muted)' }} className="h-3.5 w-3.5" />
-              {drama.genres.map((g) => (
+              {sortStringsAlpha(drama.genres).map((g) => (
                 <OptionPill
                   key={g}
                   label={g}
@@ -484,7 +485,7 @@ function StickyCinemaStage({
           {drama.tags.length > 0 ? (
             <div className="flex flex-wrap items-center gap-1.5">
               <Tag style={{ color: 'var(--text-muted)' }} className="h-3.5 w-3.5" />
-              {drama.tags.map((t) => (
+              {sortStringsAlpha(drama.tags).map((t) => (
                 <OptionPill
                   key={t}
                   label={t}

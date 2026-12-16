@@ -1,0 +1,59 @@
+{
+  "scene": {
+    "mood": ["starlit", "witty", "warm"],
+    "palette": ["#11202c", "#2d4c5c", "#f5c26b"],
+    "particles": "fireflies",
+    "particleIntensity": 0.74,
+    "overlay": {
+      "color": "#132936",
+      "opacity": 0.12,
+      "blendMode": "soft-light"
+    },
+    "music": {
+      "title": "Shooting Star (별똥별 OST Part.1)",
+      "artist": "Nam Woo Hyun (남우현)",
+      "youtubeId": "6h7QLN6vw2E",
+      "ambientChord": [220.0, 277.18, 329.63, 440.0]
+    },
+    "lyrics": "./lyrics/shting-stars.lrc",
+    "entrance": {
+      "effect": "golden-bloom",
+      "bridge": "gold"
+    },
+    "exit": {
+      "effect": "golden-bloom",
+      "bridge": "gold"
+    },
+    "frames": [
+      {
+        "caption": "Confessing under the starry camp string lights",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 48% 42%, rgba(245,194,107,0.16), transparent 58%)",
+        "vanishingPoint": { "x": 49, "y": 44 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 17, "y": 17, "z": 0.62, "rotateY": 12, "surface": "mist" },
+          "genres": { "x": 15, "y": 69, "z": 0.9, "rotateY": 12, "surface": "glass" },
+          "tags": { "x": 74, "y": 67, "z": 0.88, "rotateY": -11, "surface": "glass" },
+          "note": { "x": 49, "y": 76, "z": 1.04, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["rank", "title", "genres", "tags", "note"]
+      },
+      {
+        "caption": "Golden hour along the Jeju sea, nothing left to hide",
+        "backdrop": "./frame2.jpg",
+        "midgroundTint": "radial-gradient(circle at 58% 44%, rgba(245,194,107,0.18), transparent 60%)",
+        "vanishingPoint": { "x": 52, "y": 46 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 70, "y": 23, "z": 0.64, "rotateY": -11, "surface": "paper" },
+          "cast": { "x": 70, "y": 38, "z": 0.72, "rotateY": -10, "surface": "paper" },
+          "genres": { "x": 18, "y": 66, "z": 0.9, "rotateY": 12, "surface": "mist" },
+          "tags": { "x": 72, "y": 62, "z": 0.88, "rotateY": -11, "surface": "stone" },
+          "note": { "x": 64, "y": 76, "z": 1.04, "rotateX": 4, "surface": "stone" }
+        },
+        "dataShown": ["title", "genres", "tags", "cast", "note"]
+      }
+    ]
+  }
+}

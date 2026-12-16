@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Settings2, X } from 'lucide-react';
+import { sortOptionsAlpha, sortStringsAlpha } from '../lib/formatters';
 import type { DramaOption } from '../lib/types';
 import { OptionPill } from './OptionPill';
 
@@ -45,12 +46,14 @@ export function OptionPicker({
   }, [open]);
 
   const selectedArray = Array.isArray(value) ? value : value ? [value] : [];
+  const orderedSelected = mode === 'status' ? selectedArray : sortStringsAlpha(selectedArray);
   const optionByName = new Map(options.map((o) => [o.name, o]));
 
   const trimmed = query.trim();
-  const filtered = trimmed
+  const baseFiltered = trimmed
     ? options.filter((o) => o.name.toLowerCase().includes(trimmed.toLowerCase()))
     : options;
+  const filtered = mode === 'status' ? baseFiltered : sortOptionsAlpha(baseFiltered);
 
   const exactMatch = options.some(
     (o) => o.name.toLowerCase() === trimmed.toLowerCase()
@@ -61,7 +64,7 @@ export function OptionPicker({
       const exists = selectedArray.includes(name);
       const next = exists
         ? selectedArray.filter((v) => v !== name)
-        : [...selectedArray, name];
+        : sortStringsAlpha([...selectedArray, name]);
       await onChange(next);
     } else {
       const next = value === name ? null : name;
@@ -77,7 +80,7 @@ export function OptionPicker({
       const created = await onCreateOption(trimmed);
       setQuery('');
       if (mode === 'multi-select') {
-        await onChange([...selectedArray, created.name]);
+        await onChange(sortStringsAlpha([...selectedArray, created.name]));
       } else {
         await onChange(created.name);
         setOpen(false);
@@ -94,8 +97,8 @@ export function OptionPicker({
         style={{ borderColor: open ? 'var(--accent)' : 'transparent' }}
         className="row-hover-tint flex min-h-[32px] cursor-pointer flex-wrap items-center gap-1.5 rounded-lg border px-2 py-1"
       >
-        {selectedArray.length > 0 ? (
-          selectedArray.map((item) => (
+        {orderedSelected.length > 0 ? (
+          orderedSelected.map((item) => (
             <span key={item} className="inline-flex items-center gap-0.5">
               <OptionPill
                 label={item}

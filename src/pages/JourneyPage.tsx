@@ -15,6 +15,7 @@ import {
 import { CachedImg } from '../components/CachedImg';
 import { useDramaStore } from '../hooks/useDramaStore';
 import { useTheme } from '../hooks/useTheme';
+import { sortStringsAlpha } from '../lib/formatters';
 import { journeyAudio } from '../journey/audioEngine';
 import { JourneyStage } from '../journey/JourneyStage';
 import { resolveSceneForDrama } from '../journey/sceneRegistry';
@@ -142,12 +143,12 @@ export function JourneyPage() {
 
   const genreChoices = useMemo(() => {
     const opts = optionsByProperty.get('genres') || [];
-    if (opts.length > 0) return opts.map((o) => o.name);
+    if (opts.length > 0) return sortStringsAlpha(opts.map((o) => o.name));
     const set = new Set<string>();
     for (const d of dramas) {
       for (const g of d.genres) set.add(g);
     }
-    return Array.from(set).sort((a, b) => a.localeCompare(b));
+    return sortStringsAlpha(Array.from(set));
   }, [optionsByProperty, dramas]);
 
   const journeyDramas = useMemo(() => {
