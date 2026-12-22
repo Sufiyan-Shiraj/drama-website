@@ -1,0 +1,57 @@
+{
+  "scene": {
+    "mood": ["golden", "warm", "tender"],
+    "palette": ["#211610", "#c4793c", "#f5c57a"],
+    "particles": "dust",
+    "particleIntensity": 0.68,
+    "overlay": {
+      "color": "#c97a3a",
+      "opacity": 0.1,
+      "blendMode": "soft-light"
+    },
+    "music": {
+      "title": "阴天转晴 (Cloudy to Sunny)",
+      "artist": "王安宇 (Wang Anyu)",
+      "youtubeId": "4XH3DC5tXVo",
+      "ambientChord": [261.63, 329.63, 392.0, 493.88]
+    },
+    "lyrics": "./lyrics/falling-into-you.lrc",
+    "entrance": {
+      "effect": "golden-bloom",
+      "bridge": "gold"
+    },
+    "exit": {
+      "effect": "golden-bloom",
+      "bridge": "gold"
+    },
+    "frames": [
+      {
+        "caption": "Side by side on warm backlit bookstore steps",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 52% 38%, rgba(245,197,122,0.18), transparent 58%)",
+        "vanishingPoint": { "x": 54, "y": 28 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 20, "y": 23, "z": 0.62, "rotateY": 11, "surface": "stone" },
+          "genres": { "x": 20, "y": 39, "z": 0.88, "rotateY": 11, "surface": "stone" },
+          "note": { "x": 83, "y": 44, "z": 1.0, "rotateY": -11, "surface": "wood" }
+        },
+        "dataShown": ["rank", "title", "genres", "note"]
+      },
+      {
+        "caption": "One smile over the coastal mist clears every cloud",
+        "backdrop": "./frame2.jpg",
+        "midgroundTint": "radial-gradient(circle at 50% 24%, rgba(242,184,109,0.2), transparent 58%)",
+        "vanishingPoint": { "x": 51, "y": 38 },
+        "characters": [],
+        "anchors": {
+          "cast": { "x": 51, "y": 20, "z": 0.72, "rotateY": 0, "surface": "mist" },
+          "title": { "x": 71, "y": 59, "z": 0.66, "rotateY": -10, "surface": "stone" },
+          "tags": { "x": 23, "y": 73, "z": 0.9, "rotateY": 11, "surface": "stone" },
+          "note": { "x": 72, "y": 79, "z": 1.04, "rotateX": 4, "surface": "stone" }
+        },
+        "dataShown": ["title", "cast", "tags", "note"]
+      }
+    ]
+  }
+}
