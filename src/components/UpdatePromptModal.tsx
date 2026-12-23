@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ArrowUpCircle, ExternalLink, RefreshCw, ShieldAlert, X } from 'lucide-react';
 import { isTauriRuntime } from '../platform';
 import { getAppPlatformInfo } from '../platform/tauri';
@@ -39,6 +40,7 @@ function saveSnooze(version: string) {
 
 export function UpdatePromptModal() {
   const isTauri = isTauriRuntime();
+  const location = useLocation();
   const update = useUpdate();
   const [snoozedBump, setSnoozedBump] = useState(0);
   const [isAndroid, setIsAndroid] = useState(
@@ -62,35 +64,59 @@ export function UpdatePromptModal() {
     };
   }, [isTauri]);
 
-  if (!isTauri) return null;
-
+  const onSettingsPage = location.pathname === '/settings';
   const show =
-    update.phase === 'downloading' ||
-    update.phase === 'restarting' ||
-    update.phase === 'needs-permission' ||
-    update.phase === 'installing' ||
-    (update.phase === 'available' && !update.later && !isSnoozed(update.version));
+    isTauri &&
+    !onSettingsPage &&
+    (update.phase === 'downloading' ||
+      update.phase === 'restarting' ||
+      update.phase === 'needs-permission' ||
+      update.phase === 'installing' ||
+      (update.phase === 'available' && !update.later && !isSnoozed(update.version)));
 
-  if (!show) return null;
+  const busy = update.phase === 'downloading' || update.phase === 'restarting';
+  const version = 'version' in update && update.version ? update.version : '';
+
+  const handleLater = useCallback(() => {
+    if (busy) return;
+    if (update.phase === 'available' && update.version) {
+      saveSnooze(update.version);
+      setSnoozedBump((n) => n + 1);
+    }
+    dismissUpdateOffer();
+  }, [busy, update]);
+
+  useEffect(() => {
+    if (!show || busy) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleLater();
+      }
+    }
+    function onCloseOverlay(e: Event) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleLater();
+    }
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('drama-close-overlay', onCloseOverlay, true);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('drama-close-overlay', onCloseOverlay, true);
+    };
+  }, [show, busy, handleLater]);
+
+  if (!show || !('version' in update)) return null;
   void snoozedBump;
 
-  const version = update.version;
-  const busy = update.phase === 'downloading' || update.phase === 'restarting';
   const progress =
     update.phase === 'downloading' && update.total && update.total > 0
       ? Math.min(1, update.done / update.total)
       : update.phase === 'restarting'
         ? 1
         : null;
-
-  function handleLater() {
-    if (busy) return;
-    if (update.phase === 'available') {
-      saveSnooze(version);
-      setSnoozedBump((n) => n + 1);
-    }
-    dismissUpdateOffer();
-  }
 
   const hasDirectApk = update.phase === 'available' ? Boolean(update.downloadUrl) : true;
 
@@ -129,7 +155,7 @@ export function UpdatePromptModal() {
             <div>
               <h2 id="update-dialog-title" className="font-display text-lg font-bold">
                 {update.phase === 'restarting'
-                  ? 'Restarting on the new version...'
+                  ? 'Launching installer...'
                   : update.phase === 'installing'
                     ? `Install Drama Ranking v${version}`
                     : update.phase === 'needs-permission'
@@ -137,17 +163,19 @@ export function UpdatePromptModal() {
                       : `Drama Ranking v${version} is ready`}
               </h2>
               <p style={{ color: 'var(--text-muted)' }} className="text-xs">
-                {busy
-                  ? isAndroid
-                    ? 'Downloading Android update package...'
-                    : 'Downloading and installing in place.'
-                  : update.phase === 'needs-permission'
-                    ? 'Enable "Install unknown apps" for Drama Ranking.'
-                    : update.phase === 'installing'
-                      ? 'Confirm the update in Android’s package installer.'
-                      : isAndroid
-                        ? 'A newer Android release is available.'
-                        : 'A newer desktop build is available.'}
+                {update.phase === 'restarting'
+                  ? 'Drama Ranking will close briefly and reopen on the new version.'
+                  : busy
+                    ? isAndroid
+                      ? 'Downloading Android update package...'
+                      : 'Downloading verified update package.'
+                    : update.phase === 'needs-permission'
+                      ? 'Enable "Install unknown apps" for Drama Ranking.'
+                      : update.phase === 'installing'
+                        ? 'Confirm the update in Android’s package installer.'
+                        : isAndroid
+                          ? 'A newer Android release is available.'
+                          : 'A newer desktop build is available.'}
               </p>
             </div>
           </div>
@@ -208,7 +236,7 @@ export function UpdatePromptModal() {
             </div>
             <p style={{ color: 'var(--text-muted)' }} className="font-mono-num text-xs">
               {update.phase === 'restarting'
-                ? 'Installed. Relaunching Drama Ranking...'
+                ? 'Verified. Closing to run installer and relaunch...'
                 : update.total
                   ? `${formatBytes(update.done)} of ${formatBytes(update.total)}`
                   : `${formatBytes(update.done)} downloaded...`}

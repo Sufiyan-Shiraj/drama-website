@@ -61,6 +61,14 @@ if (typeof window !== 'undefined') {
         .catch(() => {});
     } else if (import.meta.env.PROD) {
       window.addEventListener('load', () => {
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let prompted = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (hadController && !prompted) {
+            prompted = true;
+            window.dispatchEvent(new CustomEvent('pwa-update-available'));
+          }
+        });
         navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
       });
     }

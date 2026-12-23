@@ -135,7 +135,7 @@ export const LyricsRail = memo(function LyricsRail({
           className={
             landscapeCompact
               ? 'pointer-events-none absolute inset-x-24 bottom-3 z-20 flex justify-center text-center'
-              : 'pointer-events-none absolute inset-x-6 bottom-8 z-20 flex justify-center text-center'
+              : 'pointer-events-none absolute inset-x-40 bottom-11 z-20 flex justify-center text-center'
           }
         >
           <p
@@ -145,7 +145,7 @@ export const LyricsRail = memo(function LyricsRail({
             className={
               landscapeCompact
                 ? 'animate-lyric-line font-handwriting-en max-w-xl text-sm font-bold leading-snug tracking-wide text-white'
-                : 'animate-lyric-line font-handwriting-en max-w-2xl text-2xl font-bold leading-snug tracking-wide text-white md:text-3xl'
+                : 'animate-lyric-line font-handwriting-en max-w-3xl text-xl font-bold leading-tight tracking-wide text-white md:text-2xl'
             }
           >
             {enWords.map((word, idx) => (

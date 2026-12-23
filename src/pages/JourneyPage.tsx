@@ -35,7 +35,7 @@ interface FlatSlide {
 }
 
 export function JourneyPage() {
-  useTheme();
+  useTheme({ forceDarkSystemBars: true });
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { dramas, optionsMap, optionsByProperty, rankNumberMap, loading } = useDramaStore();

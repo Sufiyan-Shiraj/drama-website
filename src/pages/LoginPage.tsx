@@ -46,7 +46,7 @@ export function LoginPage() {
     }
   }
 
-  const displayError = localError || authError;
+  const displayError = isOwner && user ? localError : localError || authError;
 
   return (
     <div
@@ -93,7 +93,14 @@ export function LoginPage() {
         </div>
 
         {displayError ? (
-          <div className="mt-4 rounded-xl border-l-2 border-rose-500 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-400">
+          <div
+            style={{
+              borderColor: 'var(--danger-border)',
+              backgroundColor: 'var(--danger-bg)',
+              color: 'var(--danger-fg)',
+            }}
+            className="mt-4 rounded-xl border-l-2 px-3 py-2.5 text-xs"
+          >
             {displayError}
           </div>
         ) : null}

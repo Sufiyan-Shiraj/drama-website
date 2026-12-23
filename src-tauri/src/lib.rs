@@ -45,19 +45,31 @@ fn updates_on(updates: State<'_, UpdatesOn>) -> bool {
 }
 
 #[cfg(target_os = "windows")]
-fn clear_legacy_webview_service_worker() {
+fn clear_legacy_webview_caches(app_version: &str) {
     // Previous builds registered a Workbox PWA service worker inside WebView2
     // (`http://tauri.localhost/`), which froze `index.html` to older UI bundles
-    // across desktop auto-updates. Remove only the SW store before WebView2 boots
-    // so Local Storage auth sessions and IndexedDB snapshots remain untouched.
+    // across desktop auto-updates. Always remove legacy SW state, and clear
+    // HTTP/code caches once whenever the app version changes — leaving Local
+    // Storage auth sessions, IndexedDB snapshots, and SQLite intact.
     if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
-        let sw_dir = std::path::PathBuf::from(local_app_data)
-            .join("com.dramaranking.app")
-            .join("EBWebView")
-            .join("Default")
-            .join("Service Worker");
+        let base = std::path::PathBuf::from(local_app_data).join("com.dramaranking.app");
+        let default_dir = base.join("EBWebView").join("Default");
+        let sw_dir = default_dir.join("Service Worker");
         if sw_dir.exists() {
             let _ = std::fs::remove_dir_all(&sw_dir);
+        }
+
+        let marker = base.join(".last-webview-version");
+        let prev = std::fs::read_to_string(&marker).unwrap_or_default();
+        if prev.trim() != app_version {
+            for cache_name in ["Cache", "Code Cache", "GPUCache"] {
+                let dir = default_dir.join(cache_name);
+                if dir.exists() {
+                    let _ = std::fs::remove_dir_all(&dir);
+                }
+            }
+            let _ = std::fs::create_dir_all(&base);
+            let _ = std::fs::write(&marker, app_version);
         }
     }
 }
@@ -65,7 +77,7 @@ fn clear_legacy_webview_service_worker() {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(target_os = "windows")]
-    clear_legacy_webview_service_worker();
+    clear_legacy_webview_caches(env!("CARGO_PKG_VERSION"));
 
     let context = tauri::generate_context!();
     // Self-updates require a release bundle signed with a configured updater pubkey

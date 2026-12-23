@@ -292,7 +292,14 @@ export function HomePage() {
         className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-8 sm:pt-4 md:px-12"
       >
         {error || actionError ? (
-          <div className="mt-4 border-l-2 border-rose-500 bg-rose-500/10 px-4 py-3 text-sm text-rose-400">
+          <div
+            style={{
+              borderColor: 'var(--danger-border)',
+              backgroundColor: 'var(--danger-bg)',
+              color: 'var(--danger-fg)',
+            }}
+            className="mt-4 border-l-2 px-4 py-3 text-sm"
+          >
             {error || actionError}
           </div>
         ) : null}

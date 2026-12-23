@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { PwaUpdateToast } from './components/PwaUpdateToast';
 import { UpdatePromptModal } from './components/UpdatePromptModal';
 import { AuthProvider } from './hooks/useAuth';
 import { DramaStoreProvider } from './hooks/useDramaStore';
@@ -97,6 +98,7 @@ export function App() {
         <BrowserRouter>
           <GlobalShortcutsAndBack />
           <UpdatePromptModal />
+          <PwaUpdateToast />
           <Suspense fallback={<RouteLoadingFallback />}>
             <Routes>
               <Route path="/" element={<HomePage />} />

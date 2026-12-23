@@ -113,7 +113,7 @@ export function HeroBanner({
               top: 'calc(var(--safe-top) + 0.625rem)',
               right: 'calc(var(--safe-right) + 0.75rem)',
             }}
-            className="absolute z-20 flex flex-wrap items-center justify-end gap-1.5 opacity-95 transition-opacity sm:gap-2 sm:opacity-0 sm:group-hover:opacity-100"
+            className="absolute z-20 flex flex-wrap items-center justify-end gap-1.5 opacity-95 transition-opacity sm:gap-2 sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-95"
           >
             <button
               type="button"
@@ -328,7 +328,11 @@ export function HeroBanner({
               />
             </div>
           ) : null}
-          {errMsg ? <p className="mt-1 text-xs text-rose-500">{errMsg}</p> : null}
+          {errMsg ? (
+            <p style={{ color: 'var(--danger-fg)' }} className="mt-1 text-xs">
+              {errMsg}
+            </p>
+          ) : null}
         </div>
       ) : null}
     </header>

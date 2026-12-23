@@ -402,7 +402,8 @@ export function ManageOptionsModal({
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(isDeleting ? null : opt.id)}
-                        className="p-1 text-rose-400 hover:text-rose-300"
+                        style={{ color: 'var(--danger-fg)' }}
+                        className="p-1 hover:opacity-75"
                         title="Delete option"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -449,9 +450,17 @@ export function ManageOptionsModal({
                   ) : null}
 
                   {isDeleting ? (
-                    <div className="mt-2 flex items-center justify-between rounded bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+                    <div
+                      style={{
+                        backgroundColor: 'var(--danger-bg)',
+                        color: 'var(--danger-fg)',
+                        borderColor: 'var(--danger-border)',
+                      }}
+                      className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded border-l-2 px-3 py-2 text-xs"
+                    >
                       <span>
-                        Remove &ldquo;{opt.name}&rdquo; from options and all {usage} dramas?
+                        Remove &ldquo;{opt.name}&rdquo; from options and {usage}{' '}
+                        {usage === 1 ? 'drama' : 'dramas'}?
                       </span>
                       <div className="flex items-center gap-2">
                         <button

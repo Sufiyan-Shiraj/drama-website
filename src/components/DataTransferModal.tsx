@@ -264,7 +264,14 @@ export function DataTransferModal({
 
         <div className="flex-1 space-y-4 overflow-y-auto p-5">
           {errMsg ? (
-            <div className="border-l-2 border-rose-500 bg-rose-500/15 px-3 py-2 text-xs text-rose-200">
+            <div
+              style={{
+                borderColor: 'var(--danger-border)',
+                backgroundColor: 'var(--danger-bg)',
+                color: 'var(--danger-fg)',
+              }}
+              className="border-l-2 px-3 py-2 text-xs"
+            >
               {errMsg}
             </div>
           ) : null}

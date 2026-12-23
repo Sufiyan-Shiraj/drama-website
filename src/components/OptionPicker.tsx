@@ -41,8 +41,26 @@ export function OptionPicker({
         setOpen(false);
       }
     }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setOpen(false);
+      }
+    }
+    function onCloseOverlay(e: Event) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+    }
     document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('drama-close-overlay', onCloseOverlay, true);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('drama-close-overlay', onCloseOverlay, true);
+    };
   }, [open]);
 
   const selectedArray = Array.isArray(value) ? value : value ? [value] : [];

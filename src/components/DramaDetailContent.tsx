@@ -160,6 +160,8 @@ function InlineTextCell({
         if (e.key === 'Enter') {
           e.currentTarget.blur();
         } else if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
           setDraft(value);
           setEditing(false);
         }
@@ -306,7 +308,7 @@ export function DramaDetailContent({
           ) : null}
 
           {isOwner ? (
-            <div className="absolute bottom-3 right-4 z-10 flex flex-wrap items-center gap-1.5 opacity-95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
+            <div className="absolute bottom-3 right-4 z-10 flex flex-wrap items-center gap-1.5 opacity-95 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 [@media(hover:none)]:opacity-95">
               <button
                 type="button"
                 disabled={uploadingCover}
@@ -408,7 +410,14 @@ export function DramaDetailContent({
 
       <div className="px-4 pb-12 pt-3 sm:px-8">
         {errorMsg ? (
-          <div className="mb-4 border-l-2 border-rose-500 bg-rose-500/15 px-3 py-2 text-xs text-rose-300">
+          <div
+            style={{
+              borderColor: 'var(--danger-border)',
+              backgroundColor: 'var(--danger-bg)',
+              color: 'var(--danger-fg)',
+            }}
+            className="mb-4 border-l-2 px-3 py-2 text-xs"
+          >
             {errorMsg}
           </div>
         ) : null}
@@ -442,7 +451,7 @@ export function DramaDetailContent({
         {/* Properties List (Notion-style icon + label + inline editable value) */}
         <div className="mt-6 space-y-1">
           {properties
-            .filter((p) => p.key !== 'title' && p.key !== 'note')
+            .filter((p) => p.key !== 'title' && p.key !== 'note' && (isOwner || p.key !== 'rating'))
             .map((prop) => {
               const val = getDramaPropertyValue(drama, prop.key);
               const strVal = val === null || val === undefined ? '' : String(val);
@@ -515,27 +524,20 @@ export function DramaDetailContent({
                         )}
                       </button>
                     ) : prop.type === 'number' ? (
-                      <div className="flex items-center gap-2">
-                        <div className="flex-1">
-                          <InlineTextCell
-                            value={strVal}
-                            inputType="number"
-                            step={prop.key === 'rating' ? '0.1' : '1'}
-                            min={prop.key === 'rating' ? '0' : undefined}
-                            max={prop.key === 'rating' ? '10' : undefined}
-                            placeholder={prop.key === 'rating' ? '0.0 – 10.0' : 'Empty'}
-                            onSave={(next) =>
-                              handleFieldSave(
-                                prop.key,
-                                next.trim() === '' ? null : Number(next)
-                              )
-                            }
-                          />
-                        </div>
-                        {prop.key === 'rating' && drama.rating !== null ? (
-                          <RatingRing rating={drama.rating} size="sm" />
-                        ) : null}
-                      </div>
+                      <InlineTextCell
+                        value={strVal}
+                        inputType="number"
+                        step={prop.key === 'rating' ? '0.1' : '1'}
+                        min={prop.key === 'rating' ? '0' : undefined}
+                        max={prop.key === 'rating' ? '10' : undefined}
+                        placeholder={prop.key === 'rating' ? '0.0 – 10.0' : 'Empty'}
+                        onSave={(next) =>
+                          handleFieldSave(
+                            prop.key,
+                            next.trim() === '' ? null : Number(next)
+                          )
+                        }
+                      />
                     ) : prop.type === 'date' ? (
                       <InlineTextCell
                         value={strVal}
@@ -613,7 +615,14 @@ export function DramaDetailContent({
             className="mt-8 flex items-center justify-between border-t pt-5"
           >
             {confirmDelete ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded bg-rose-500/15 px-3 py-2 text-xs text-rose-200 w-full">
+              <div
+                style={{
+                  backgroundColor: 'var(--danger-bg)',
+                  color: 'var(--danger-fg)',
+                  borderColor: 'var(--danger-border)',
+                }}
+                className="flex w-full flex-wrap items-center justify-between gap-2 rounded border-l-2 px-3 py-2 text-xs"
+              >
                 <span>Permanently delete &ldquo;{drama.title}&rdquo;?</span>
                 <div className="flex items-center gap-3">
                   <button
@@ -639,7 +648,8 @@ export function DramaDetailContent({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="inline-flex items-center gap-1.5 text-xs text-rose-400 hover:text-rose-300"
+                style={{ color: 'var(--danger-fg)' }}
+                className="inline-flex items-center gap-1.5 text-xs hover:opacity-75"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>Delete drama</span>

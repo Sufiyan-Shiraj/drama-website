@@ -130,7 +130,8 @@ export function SortPopover({
               <button
                 type="button"
                 onClick={() => removeRule(idx)}
-                className="p-1 text-rose-400 hover:text-rose-300"
+                style={{ color: 'var(--danger-fg)' }}
+                className="p-1 hover:opacity-75"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
@@ -461,7 +462,8 @@ function FilterRuleRow({
       <button
         type="button"
         onClick={onRemove}
-        className="ml-auto p-1 text-rose-400 hover:text-rose-300"
+        style={{ color: 'var(--danger-fg)' }}
+        className="ml-auto p-1 hover:opacity-75"
         title="Remove rule"
       >
         <Trash2 className="h-3.5 w-3.5" />
@@ -531,7 +533,8 @@ function FilterGroupEditor({
           <button
             type="button"
             onClick={onRemove}
-            className="text-xs text-rose-400 hover:underline"
+            style={{ color: 'var(--danger-fg)' }}
+            className="text-xs hover:underline"
           >
             Remove group
           </button>

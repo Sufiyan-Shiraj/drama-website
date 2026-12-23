@@ -18,8 +18,22 @@ export interface DramaAndroidBridgeApi {
   getDeviceAbi?: () => string;
   canInstallPackages?: () => boolean;
   openInstallPermissionSettings?: () => void;
+  getPendingApkInfo?: () => string;
+  clearPendingApk?: () => void;
   installPendingApk?: () => boolean;
+  checkLatestAndroidUpdate?: (
+    androidManifestUrl: string,
+    desktopLatestJsonUrl: string,
+    githubApiUrl: string,
+    repoSlug: string
+  ) => void;
   downloadAndInstallApk?: (url: string, fileName: string) => void;
+  downloadAndInstallApkVerified?: (
+    url: string,
+    fileName: string,
+    expectedSha256: string,
+    targetVersion: string
+  ) => void;
 }
 
 export function getAndroidBridge(): DramaAndroidBridgeApi | null {

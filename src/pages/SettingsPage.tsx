@@ -106,7 +106,7 @@ export function SettingsPage() {
       ? 'android'
       : 'desktop';
   });
-  const [appVersion, setAppVersion] = useState('0.1.0');
+  const [appVersion, setAppVersion] = useState<string | null>(null);
   const [signingIn, setSigningIn] = useState(false);
   const [showManualAuth, setShowManualAuth] = useState(false);
   const [callbackDraft, setCallbackDraft] = useState('');
@@ -235,13 +235,14 @@ export function SettingsPage() {
 
   const displayAuthError = isOwner && user ? localError : localError || authError;
 
+  const versionLabel = appVersion ? `v${appVersion}` : '...';
   const versionBadge = !isTauri
     ? 'Web / PWA'
     : isAndroid
-      ? `Android v${appVersion}`
+      ? `Android ${versionLabel}`
       : platformOs === 'ios'
-        ? `iOS v${appVersion}`
-        : `Desktop v${appVersion}`;
+        ? `iOS ${versionLabel}`
+        : `Desktop ${versionLabel}`;
 
   return (
     <div className="theme-canvas min-h-screen">
@@ -278,9 +279,11 @@ export function SettingsPage() {
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
           <p style={{ color: 'var(--text-muted)' }} className="mt-1 text-xs sm:text-sm">
-            {isMobileApp
-              ? 'Account access, appearance, offline cache, and app updates.'
-              : 'Account access, appearance, offline cache, and desktop updates.'}
+            {!isTauri
+              ? 'Account access, appearance, and offline cache.'
+              : isMobileApp
+                ? 'Account access, appearance, offline cache, and app updates.'
+                : 'Account access, appearance, offline cache, and desktop updates.'}
           </p>
         </div>
 
@@ -298,7 +301,14 @@ export function SettingsPage() {
           </div>
 
           {displayAuthError ? (
-            <div className="mt-3 rounded-xl border-l-2 border-rose-500 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+            <div
+              style={{
+                borderColor: 'var(--danger-border)',
+                backgroundColor: 'var(--danger-bg)',
+                color: 'var(--danger-fg)',
+              }}
+              className="mt-3 rounded-xl border-l-2 px-3 py-2 text-xs"
+            >
               {displayAuthError}
             </div>
           ) : null}
@@ -518,7 +528,7 @@ export function SettingsPage() {
                 </h2>
                 <p style={{ color: 'var(--text-muted)' }} className="text-xs">
                   {isTauri
-                    ? `Installed version v${appVersion}`
+                    ? `Installed version ${versionLabel}`
                     : 'Only available inside the installed app'}
                 </p>
               </div>
@@ -615,8 +625,23 @@ export function SettingsPage() {
                 <code className="font-mono-num">.github/workflows/release.yml</code>).
               </div>
             ) : update.phase === 'failed' ? (
-              <div className="rounded-xl border-l-2 border-rose-500 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-400">
-                Update check failed: {update.message}
+              <div
+                style={{
+                  borderColor: 'var(--danger-border)',
+                  backgroundColor: 'var(--danger-bg)',
+                  color: 'var(--danger-fg)',
+                }}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-l-2 px-3 py-2.5 text-xs"
+              >
+                <span className="min-w-0 flex-1">Update check failed: {update.message}</span>
+                <button
+                  type="button"
+                  onClick={() => void (update.version ? installUpdate() : checkForUpdate())}
+                  style={{ borderColor: 'var(--danger-border)', color: 'var(--danger-fg)' }}
+                  className="shrink-0 rounded-full border px-3 py-1 font-semibold hover:opacity-85"
+                >
+                  Retry
+                </button>
               </div>
             ) : update.phase === 'needs-permission' ? (
               <div
@@ -657,13 +682,15 @@ export function SettingsPage() {
                     Drama Ranking v{update.version}{' '}
                     {isAndroid && update.downloadUrl === null
                       ? 'is out on GitHub Releases'
-                      : 'is ready to install'}
+                      : update.returned
+                        ? 'was not installed yet — tap Download & install to try again'
+                        : 'is ready to install'}
                   </span>
                 </div>
                 {isAndroid && update.downloadUrl === null ? (
                   <p style={{ color: 'var(--text-muted)' }} className="text-xs leading-relaxed">
-                    No APK asset is attached to v{update.version} yet. Tap &ldquo;Open v
-                    {update.version} release&rdquo; to view the release page.
+                    Tap &ldquo;Open v{update.version} release&rdquo; to view and download the APK
+                    from GitHub Releases.
                   </p>
                 ) : null}
                 {update.notes ? (
@@ -693,7 +720,7 @@ export function SettingsPage() {
                 </div>
                 <p style={{ color: 'var(--text-muted)' }} className="font-mono-num text-xs">
                   {update.phase === 'restarting'
-                    ? `Installed v${update.version}. Restarting onto the new version...`
+                    ? `Verified v${update.version}. Launching installer — app will close and reopen automatically...`
                     : update.total
                       ? `Downloading v${update.version}: ${formatBytes(update.done)} of ${formatBytes(update.total)} (${downloadPct}%)`
                       : `Downloading v${update.version}: ${formatBytes(update.done)}`}
@@ -708,7 +735,7 @@ export function SettingsPage() {
             ) : (
               <p style={{ color: 'var(--text-muted)' }} className="text-xs leading-relaxed">
                 {update.checkedAt
-                  ? `You're up to date on v${appVersion} (checked ${new Date(update.checkedAt).toLocaleTimeString()}).`
+                  ? `You're up to date on ${versionLabel} (checked ${new Date(update.checkedAt).toLocaleTimeString()}).`
                   : isAndroid
                     ? 'Tap "Check for updates" to check GitHub Releases for a newer Android APK.'
                     : 'Click "Check for updates" to download and install new releases in place.'}
@@ -779,7 +806,14 @@ export function SettingsPage() {
           </div>
 
           {syncError ? (
-            <div className="mt-3 rounded-xl border-l-2 border-rose-500 bg-rose-500/10 px-3 py-2 text-xs text-rose-400">
+            <div
+              style={{
+                borderColor: 'var(--danger-border)',
+                backgroundColor: 'var(--danger-bg)',
+                color: 'var(--danger-fg)',
+              }}
+              className="mt-3 rounded-xl border-l-2 px-3 py-2 text-xs"
+            >
               Sync error: {syncError}
             </div>
           ) : null}

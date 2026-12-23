@@ -84,7 +84,10 @@ export function ViewToolbar({
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
-        setOpenMenu(null);
+        if (!e.defaultPrevented && openMenu !== null) {
+          e.preventDefault();
+          setOpenMenu(null);
+        }
         return;
       }
       if (
@@ -180,11 +183,11 @@ export function ViewToolbar({
         />
       ) : null}
 
-      <div className="mx-auto flex max-w-[1440px] flex-col md:flex-row md:flex-wrap md:items-center md:justify-between md:gap-3 md:px-8 lg:px-12">
+      <div className="mx-auto flex max-w-[1440px] flex-col xl:flex-row xl:items-center xl:justify-between xl:gap-2 xl:px-6 2xl:gap-3 2xl:px-10">
         {/* View Tabs + Owner View CRUD */}
         <div
           style={{ borderColor: 'var(--divider)' }}
-          className="no-scrollbar flex w-full items-center gap-3.5 overflow-x-auto border-b px-4 md:w-auto md:gap-4 md:overflow-visible md:border-b-0 md:px-0"
+          className="no-scrollbar flex w-full items-center gap-3 overflow-x-auto border-b px-4 md:px-8 xl:w-auto xl:gap-2.5 xl:overflow-visible xl:border-b-0 xl:px-0 2xl:gap-3.5"
         >
           {views.map((view) => {
             const active = view.id === activeView?.id;
@@ -222,7 +225,7 @@ export function ViewToolbar({
                       borderColor: active ? 'var(--accent)' : 'transparent',
                       color: active ? 'var(--text-primary)' : 'var(--text-muted)',
                     }}
-                    className="whitespace-nowrap border-b-2 py-3 text-xs font-semibold uppercase tracking-[0.14em] transition-colors sm:text-[13px]"
+                    className="whitespace-nowrap border-b-2 py-3 text-xs font-semibold uppercase tracking-[0.11em] transition-colors sm:text-[13px] xl:text-xs 2xl:text-[13px] 2xl:tracking-[0.14em]"
                   >
                     {view.name}
                   </button>
@@ -298,7 +301,8 @@ export function ViewToolbar({
                           setOpenMenu(null);
                           await onDeleteView(view.id);
                         }}
-                        className="row-hover-tint flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs text-rose-400 md:min-h-0"
+                        style={{ color: 'var(--danger-fg)' }}
+                        className="row-hover-tint flex min-h-[38px] w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs md:min-h-0"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>Delete view</span>
@@ -396,7 +400,7 @@ export function ViewToolbar({
           <Link
             to="/journey"
             style={{ color: 'var(--accent)' }}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-3 text-xs font-semibold uppercase tracking-[0.14em] transition hover:opacity-80 sm:text-[13px]"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-3 text-xs font-semibold uppercase tracking-[0.11em] transition hover:opacity-80 sm:text-[13px] xl:text-xs 2xl:text-[13px] 2xl:tracking-[0.14em]"
             title="Switch to 2.5D Journey View"
           >
             <Compass className="h-3.5 w-3.5" />
@@ -404,12 +408,12 @@ export function ViewToolbar({
           </Link>
         </div>
 
-        {/* Controls: Mobile 2-row (Search+CTA, then labeled chip strip); Desktop single flex row */}
-        <div className="flex w-full flex-col gap-2 px-4 py-2.5 md:w-auto md:flex-1 md:flex-row md:flex-wrap md:items-center md:justify-end md:px-0 md:py-2">
-          {/* Mobile Row A: Search + Theme + Primary New CTA */}
-          <div className="flex w-full items-center gap-2 md:contents">
+        {/* Controls: Mobile 2-row, Tablet 2-row (labeled), Desktop xl single row */}
+        <div className="flex w-full flex-col gap-2 px-4 py-2.5 md:px-8 xl:w-auto xl:flex-1 xl:flex-row xl:flex-nowrap xl:items-center xl:justify-end xl:gap-1.5 xl:px-0 xl:py-2">
+          {/* Row A on mobile/tablet: Search + Theme + Primary New CTA */}
+          <div className="flex w-full items-center gap-2 xl:contents">
             {/* Search */}
-            <div className="relative order-1 flex min-w-0 flex-1 items-center md:order-3 md:w-48 md:flex-none lg:w-56">
+            <div className="relative order-1 flex min-w-0 flex-1 items-center xl:order-3 xl:w-32 xl:flex-none 2xl:w-52">
               <Search
                 style={{ color: 'var(--text-muted)' }}
                 className="pointer-events-none absolute left-3 h-3.5 w-3.5"
@@ -471,7 +475,7 @@ export function ViewToolbar({
                       style={{ backgroundColor: p.swatch, borderColor: 'var(--divider-strong)' }}
                       className="h-2.5 w-2.5 rounded-full border"
                     />
-                    <span className="hidden lg:inline">{p.label}</span>
+                    <span className="hidden 2xl:inline">{p.label}</span>
                   </button>
                 );
               })}
@@ -485,7 +489,7 @@ export function ViewToolbar({
                   backgroundColor: 'var(--accent)',
                   color: 'var(--accent-contrast)',
                 }}
-                className="order-3 inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90 md:order-last md:min-h-0"
+                className="order-3 inline-flex min-h-[36px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold shadow-sm transition hover:opacity-90 xl:order-last xl:min-h-0 xl:px-3"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>New</span>
@@ -493,8 +497,8 @@ export function ViewToolbar({
             ) : null}
           </div>
 
-          {/* Mobile Row B: Scrollable Labeled Chip Strip */}
-          <div className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 md:contents">
+          {/* Row B on mobile/tablet: Scrollable Labeled Chip Strip */}
+          <div className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 pr-4 max-md:[mask-image:linear-gradient(to_right,black_90%,transparent_100%)] md:flex-wrap md:overflow-visible md:pr-0 xl:contents">
             {/* Filter */}
             <div className="relative shrink-0 md:order-4">
               <button
@@ -511,7 +515,7 @@ export function ViewToolbar({
                       : 'var(--divider)',
                   backgroundColor: openMenu === 'filter' ? 'var(--surface-hover)' : 'transparent',
                 }}
-                className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5"
+                className="inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5 xl:px-2 2xl:gap-1.5 2xl:px-2.5"
               >
                 <Filter className="h-3.5 w-3.5 shrink-0" />
                 <span>Filter</span>
@@ -546,7 +550,7 @@ export function ViewToolbar({
                       : 'var(--divider)',
                   backgroundColor: openMenu === 'sort' ? 'var(--surface-hover)' : 'transparent',
                 }}
-                className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5"
+                className="inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5 xl:px-2 2xl:gap-1.5 2xl:px-2.5"
               >
                 <ArrowUpDown className="h-3.5 w-3.5 shrink-0" />
                 <span>Sort</span>
@@ -580,7 +584,7 @@ export function ViewToolbar({
                       : 'var(--divider)',
                   backgroundColor: openMenu === 'group' ? 'var(--surface-hover)' : 'transparent',
                 }}
-                className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5"
+                className="inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5 xl:px-2 2xl:gap-1.5 2xl:px-2.5"
               >
                 <Layers className="h-3.5 w-3.5 shrink-0" />
                 <span>Group</span>
@@ -607,11 +611,11 @@ export function ViewToolbar({
                       borderColor: openMenu === 'properties' ? 'var(--accent)' : 'var(--divider)',
                       backgroundColor: openMenu === 'properties' ? 'var(--surface-hover)' : 'transparent',
                     }}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5"
+                    className="inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5 xl:px-2 2xl:gap-1.5 2xl:px-2.5"
                   >
                     <Eye className="h-3.5 w-3.5 shrink-0" />
-                    <span className="md:hidden">Fields</span>
-                    <span className="hidden md:inline">Properties</span>
+                    <span className="2xl:hidden">Fields</span>
+                    <span className="hidden 2xl:inline">Properties</span>
                   </button>
 
                   {openMenu === 'properties' ? (
@@ -713,11 +717,12 @@ export function ViewToolbar({
                     color: 'var(--text-secondary)',
                     borderColor: 'var(--divider)',
                   }}
-                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium hover:opacity-80 md:order-8 md:min-h-0 md:px-2.5"
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium hover:opacity-80 md:order-8 md:min-h-0 md:px-2.5 xl:px-2 2xl:gap-1.5 2xl:px-2.5"
                   title="Manage options"
+                  aria-label="Manage options"
                 >
                   <Settings2 className="h-3.5 w-3.5 shrink-0" />
-                  <span className="md:hidden lg:inline">Options</span>
+                  <span>Options</span>
                 </button>
 
                 <div className="relative shrink-0 md:order-9">
@@ -729,10 +734,12 @@ export function ViewToolbar({
                       borderColor: openMenu === 'settings' ? 'var(--accent)' : 'var(--divider)',
                       backgroundColor: openMenu === 'settings' ? 'var(--surface-hover)' : 'transparent',
                     }}
-                    className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5"
+                    className="inline-flex min-h-[34px] items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium md:min-h-0 md:px-2.5 xl:px-2 2xl:gap-1.5 2xl:px-2.5"
+                    title="Layout & display settings"
+                    aria-label="Display settings"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                    <span className="md:hidden lg:inline">Display</span>
+                    <span>Display</span>
                   </button>
 
                   {openMenu === 'settings' ? (
@@ -885,11 +892,12 @@ export function ViewToolbar({
                     color: 'var(--text-secondary)',
                     borderColor: 'var(--divider)',
                   }}
-                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium hover:opacity-80 md:order-10 md:min-h-0 md:px-2.5"
+                  className="inline-flex min-h-[34px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium hover:opacity-80 md:order-10 md:min-h-0 md:px-2.5 xl:px-2 2xl:gap-1.5 2xl:px-2.5"
                   title="Import & Export CSV / JSON / Notion"
+                  aria-label="Import and export data"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5 shrink-0" />
-                  <span className="md:hidden lg:inline">Data</span>
+                  <span>Data</span>
                 </button>
               </>
             ) : null}

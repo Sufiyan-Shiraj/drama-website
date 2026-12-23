@@ -241,13 +241,26 @@ jobs:
             exit 1
           fi
           cp "$SIGNED_APK" "android-dist/${APK_NAME}"
+          APK_SIZE=$(wc -c < "android-dist/${APK_NAME}" | tr -d '[:space:]')
+          APK_SHA256=$(sha256sum "android-dist/${APK_NAME}" | awk '{print $1}')
+          jq -n \
+            --arg version "$VER" \
+            --arg assetName "$APK_NAME" \
+            --arg url "https://github.com/${GITHUB_REPOSITORY}/releases/download/v${VER}/${APK_NAME}" \
+            --arg releaseUrl "https://github.com/${GITHUB_REPOSITORY}/releases/tag/v${VER}" \
+            --arg sha256 "$APK_SHA256" \
+            --argjson size "$APK_SIZE" \
+            '{version: $version, assetName: $assetName, url: $url, releaseUrl: $releaseUrl, sha256: $sha256, size: $size}' \
+            > android-dist/android-latest.json
           echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         if: steps.check.outputs.ready == 'true'
         with:
           name: android-apk
-          path: android-dist/*.apk
+          path: |
+            android-dist/*.apk
+            android-dist/android-latest.json
           if-no-files-found: error
 
   publish:
@@ -311,6 +324,23 @@ jobs:
           mv updater/latest.with-notes.json updater/latest.json
           if ! gh release view updater --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --title "Drama Ranking updates" \
-              --notes "Auto-update feed for installed Drama Ranking desktop builds."
+              --notes "Auto-update feed for installed Drama Ranking desktop and Android builds."
           fi
           gh release upload updater updater/latest.json --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Publish Android android-latest.json
+        if: needs.build-android.outputs.has_apk == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p updater
+          if [ -f android-dist/android-latest.json ]; then
+            jq --rawfile notes release-notes.md --arg pubDate "$(date -u +"%Y-%m-%dT%H:%M:%SZ")" \
+              '. + {notes: $notes, pub_date: $pubDate}' \
+              android-dist/android-latest.json > updater/android-latest.json
+            if ! gh release view updater --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --title "Drama Ranking updates" \
+                --notes "Auto-update feed for installed Drama Ranking desktop and Android builds."
+            fi
+            gh release upload updater updater/android-latest.json --repo "$GITHUB_REPOSITORY" --clobber
+          fi

@@ -233,7 +233,8 @@ export function AddPropertyModal({
                     <button
                       type="button"
                       onClick={() => onDeleteProperty(prop.id, prop.key)}
-                      className="p-1 text-rose-400 hover:text-rose-300"
+                      style={{ color: 'var(--danger-fg)' }}
+                      className="p-1 hover:opacity-75"
                       title="Delete custom property"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

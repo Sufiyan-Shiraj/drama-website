@@ -16,13 +16,16 @@ export function getSavedPalette(): PaletteId {
   }
 }
 
-export function applyPaletteDom(palette: PaletteId) {
+export function applyPaletteDom(palette: PaletteId, options?: { forceDarkSystemBars?: boolean }) {
   document.documentElement.setAttribute('data-theme', palette);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', palette === 'matcha' ? '#e8efe7' : '#133638');
+    metaTheme.setAttribute(
+      'content',
+      options?.forceDarkSystemBars ? '#0e2225' : palette === 'matcha' ? '#e8efe7' : '#133638'
+    );
   }
-  getAndroidBridge()?.setSystemBarLight?.(palette === 'matcha');
+  getAndroidBridge()?.setSystemBarLight?.(options?.forceDarkSystemBars ? false : palette === 'matcha');
   try {
     localStorage.setItem(PALETTE_KEY, palette);
   } catch {
@@ -32,12 +35,18 @@ export function applyPaletteDom(palette: PaletteId) {
 
 let transitionTimer: number | null = null;
 
-export function useTheme() {
+export function useTheme(options?: { forceDarkSystemBars?: boolean }) {
+  const forceDarkSystemBars = Boolean(options?.forceDarkSystemBars);
   const [palette, setPaletteState] = useState<PaletteId>(() => getSavedPalette());
 
   useEffect(() => {
-    applyPaletteDom(palette);
-  }, [palette]);
+    applyPaletteDom(palette, { forceDarkSystemBars });
+    return () => {
+      if (forceDarkSystemBars) {
+        applyPaletteDom(getSavedPalette());
+      }
+    };
+  }, [palette, forceDarkSystemBars]);
 
   useEffect(() => {
     function syncFromOther() {
