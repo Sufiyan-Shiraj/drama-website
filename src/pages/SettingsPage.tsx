@@ -32,11 +32,13 @@ import {
 import { isTauriRuntime, platform } from '../platform';
 import { getAppPlatformInfo } from '../platform/tauri';
 import { OwnerModeSwitch } from '../components/OwnerModeSwitch';
+import { UpdateHistoryPanel } from '../components/UpdateHistoryPanel';
 import {
   checkForUpdate,
   dismissUpdateOffer,
   formatBytes,
   installUpdate,
+  recordInstalledAppVersion,
   refreshUpdaterAvailability,
   retryAndroidInstall,
   useUpdate,
@@ -141,7 +143,10 @@ export function SettingsPage() {
     void refreshUpdaterAvailability();
     import('@tauri-apps/api/app')
       .then(({ getVersion }) => getVersion())
-      .then((v) => setAppVersion(v))
+      .then((v) => {
+        setAppVersion(v);
+        void recordInstalledAppVersion(v);
+      })
       .catch(() => {});
   }, [isTauri]);
 
@@ -742,6 +747,8 @@ export function SettingsPage() {
               </p>
             )}
           </div>
+
+          <UpdateHistoryPanel installedVersion={appVersion} updateState={update} />
         </section>
 
         {/* Local Cache & Sync */}

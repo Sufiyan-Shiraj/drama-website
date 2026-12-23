@@ -276,20 +276,31 @@ jobs:
       - name: Generate changelog notes
         shell: bash
         run: |
-          PREV_TAG=$(git tag -l "v*" --sort=-v:refname | grep -Fx -A1 "$GITHUB_REF_NAME" | sed -n '2p')
-          if [ -n "$PREV_TAG" ]; then
-            COMMITS=$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"- %s" | grep -vE "^- chore: bump version" || true)
+          VER="${GITHUB_REF_NAME#v}"
+          if [ -f src/data/changelog.json ] && jq -e --arg v "$VER" '.[] | select(.version == $v)' src/data/changelog.json > /dev/null 2>&1; then
+            jq -r --arg v "$VER" '
+              .[] | select(.version == $v) |
+              "## v\(.version) — \(.title)\n\n" +
+              (if ([.changes[] | select(.kind == "added")] | length) > 0 then "### Added\n" + ([.changes[] | select(.kind == "added") | "- \(.text)"] | join("\n")) + "\n\n" else "" end) +
+              (if ([.changes[] | select(.kind == "fixed")] | length) > 0 then "### Fixed\n" + ([.changes[] | select(.kind == "fixed") | "- \(.text)"] | join("\n")) + "\n\n" else "" end) +
+              (if ([.changes[] | select(.kind == "changed")] | length) > 0 then "### Changed\n" + ([.changes[] | select(.kind == "changed") | "- \(.text)"] | join("\n")) + "\n" else "" end)
+            ' src/data/changelog.json > release-notes.md
           else
-            COMMITS=$(git log -n 10 --no-merges --pretty=format:"- %s" | grep -vE "^- chore: bump version" || true)
+            PREV_TAG=$(git tag -l "v*" --sort=-v:refname | grep -Fx -A1 "$GITHUB_REF_NAME" | sed -n '2p')
+            if [ -n "$PREV_TAG" ]; then
+              COMMITS=$(git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"- %s" | grep -vE "^- chore: bump version" || true)
+            else
+              COMMITS=$(git log -n 10 --no-merges --pretty=format:"- %s" | grep -vE "^- chore: bump version" || true)
+            fi
+            if [ -z "$COMMITS" ]; then
+              COMMITS="- Maintenance release ${GITHUB_REF_NAME}"
+            fi
+            {
+              echo "## What's New in ${GITHUB_REF_NAME}"
+              echo ""
+              echo "$COMMITS"
+            } > release-notes.md
           fi
-          if [ -z "$COMMITS" ]; then
-            COMMITS="- Maintenance release ${GITHUB_REF_NAME}"
-          fi
-          {
-            echo "## What's New in ${GITHUB_REF_NAME}"
-            echo ""
-            echo "$COMMITS"
-          } > release-notes.md
           cat release-notes.md
 
       - name: Download Android APK artifact
@@ -343,4 +354,16 @@ jobs:
                 --notes "Auto-update feed for installed Drama Ranking desktop and Android builds."
             fi
             gh release upload updater updater/android-latest.json --repo "$GITHUB_REPOSITORY" --clobber
+          fi
+
+      - name: Publish changelog.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f src/data/changelog.json ]; then
+            if ! gh release view updater --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              gh release create updater --repo "$GITHUB_REPOSITORY" --prerelease --title "Drama Ranking updates" \
+                --notes "Auto-update feed for installed Drama Ranking desktop and Android builds."
+            fi
+            gh release upload updater src/data/changelog.json --repo "$GITHUB_REPOSITORY" --clobber
           fi

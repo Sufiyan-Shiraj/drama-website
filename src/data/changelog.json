@@ -1,0 +1,101 @@
+[
+  {
+    "version": "0.1.8",
+    "date": "2026-12-23",
+    "title": "Release Changelog & Update Activity Logs",
+    "changes": [
+      { "kind": "added", "text": "Structured per-version changelog covering v0.1.0 through v0.1.8 inside Settings under Updates, with Installed and Available badges." },
+      { "kind": "added", "text": "Persistent timestamped Update Activity Logs tracking checks, sources, downloads, integrity checks, permissions, installer launches, errors, and version upgrades, with Copy and Clear buttons." },
+      { "kind": "changed", "text": "GitHub Actions release workflow now renders structured release notes directly from src/data/changelog.json (with git-log fallback) and publishes changelog.json to the updater feed." },
+      { "kind": "changed", "text": "Backfilled detailed structured release notes for all previous GitHub Releases (v0.1.0 through v0.1.7)." }
+    ]
+  },
+  {
+    "version": "0.1.7",
+    "date": "2026-12-23",
+    "title": "Updater Reliability, Matcha Contrast & Toolbar Polish",
+    "changes": [
+      { "kind": "fixed", "text": "Android update checks now use native Kotlin HTTP requests against rate-limit-free android-latest.json, fixing CORS and HTTP 403 failures." },
+      { "kind": "fixed", "text": "Android downloads now verify content length, APK ZIP header, and SHA-256 checksum before launching the installer on the UI thread." },
+      { "kind": "fixed", "text": "Pending Android APK downloads and metadata now persist across process restarts when granting Install unknown apps permission." },
+      { "kind": "added", "text": "Explicit ProGuard/R8 keep rules for DramaAndroidBridge and a web/PWA reload toast when a new service worker activates." },
+      { "kind": "fixed", "text": "Suppressed UpdatePromptModal while already on Settings, added inline Retry buttons, cleared stale WebView2 HTTP/code caches on version changes, and fixed the brief v0.1.0 flash." },
+      { "kind": "fixed", "text": "Fixed nearly invisible danger/error/delete banner text in Matcha light theme using semantic --danger-* tokens and fixed singular '1 drama' grammar." },
+      { "kind": "fixed", "text": "Fixed Escape layering so closing OptionPicker or canceling InlineTextCell no longer closes the entire DramaPreviewDrawer." },
+      { "kind": "fixed", "text": "Removed the duplicate RatingRing in both View and Editorial modes of drama drawer and detail pages." },
+      { "kind": "fixed", "text": "Fixed toolbar wrapping and missing accessible labels at 768px tablet and 1280px desktop widths, and kept Journey status bar icons light in Matcha mode." },
+      { "kind": "changed", "text": "Improved Journey title clearance on rotated mobile screens and bottom English lyric spacing on desktop." }
+    ]
+  },
+  {
+    "version": "0.1.6",
+    "date": "2026-12-22",
+    "title": "Falling Into You Journey World",
+    "changes": [
+      { "kind": "added", "text": "Added curated Falling Into You Journey scene featuring the golden oak bookstore steps frame and coastal horizon second frame." },
+      { "kind": "added", "text": "Synced 31 bilingual lyric lines for the Falling Into You OST." }
+    ]
+  },
+  {
+    "version": "0.1.5",
+    "date": "2026-12-16",
+    "title": "Sh**ting Stars World, Alphabetical Tags & Random Colors",
+    "changes": [
+      { "kind": "added", "text": "Added curated Sh**ting Stars Journey world with two frames and synced lyrics." },
+      { "kind": "changed", "text": "Diversified The First Frost Journey world with a second distinct scene frame." },
+      { "kind": "added", "text": "Added a Random color picker option in Manage Options." },
+      { "kind": "changed", "text": "Sorted tags, genres, cast, and options alphabetically across pills, pickers, and filters." }
+    ]
+  },
+  {
+    "version": "0.1.4",
+    "date": "2026-12-15",
+    "title": "WebView2 Cache Fix, Offline Images & Performance",
+    "changes": [
+      { "kind": "fixed", "text": "Cleared legacy WebView2 Service Worker registrations on Windows (tauri-sw-guard.js and Rust startup cleanup) so updates always load the latest UI bundle." },
+      { "kind": "fixed", "text": "Improved Escape overlay closing behavior and deduplicated toolbar/action controls." },
+      { "kind": "added", "text": "Added offline image cache storage in IndexedDB with Download All and Clear controls in Settings." },
+      { "kind": "changed", "text": "Enabled route and vendor code splitting to speed up initial load times." }
+    ]
+  },
+  {
+    "version": "0.1.3",
+    "date": "2026-12-14",
+    "title": "Offline Edit Queue & Detail Navigation",
+    "changes": [
+      { "kind": "added", "text": "Added persistent offline mutation queue with write coalescing, queued-edit badges, and automatic sync when back online." },
+      { "kind": "added", "text": "Added sticky Previous/Next drama navigation bar, keyboard arrow shortcuts, and horizontal swipe gestures on drama detail pages." }
+    ]
+  },
+  {
+    "version": "0.1.2",
+    "date": "2026-12-14",
+    "title": "Brand Icons, View/Editorial Modes & Journey Stepper",
+    "changes": [
+      { "kind": "added", "text": "Added new brand icons and app logos across desktop, Android, and web." },
+      { "kind": "added", "text": "Added owner View and Editorial mode switch (defaults to clean View mode) and hid public login links on the web." },
+      { "kind": "added", "text": "Wired Android hardware and gesture Back navigation to close open overlays before returning to home." },
+      { "kind": "changed", "text": "Switched mobile drama clicks to full-page navigation and added an always-visible Back button plus slide stepper controls in Journey mode." }
+    ]
+  },
+  {
+    "version": "0.1.1",
+    "date": "2026-12-14",
+    "title": "Mobile Polish & Android APK Self-Updater",
+    "changes": [
+      { "kind": "added", "text": "Added Android APK self-updater bridge (MainActivity.kt, FileProvider, and install-unknown-apps flow) with signed CI builds." },
+      { "kind": "added", "text": "Added native Android safe-area inset handling and mobile UI spacing polish." },
+      { "kind": "fixed", "text": "Updated CI workflow to install explicit Android SDK 37.0 packages for reliable automated APK builds." }
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-10",
+    "title": "Initial Release — Ranking, Journey & Desktop App",
+    "changes": [
+      { "kind": "added", "text": "Built Classic Ranking gallery and Watch Order table views with filtering, multi-level sorting, grouping, custom properties, Jade/Matcha themes, and Notion CSV/ZIP import and export." },
+      { "kind": "added", "text": "Built 2.5D Journey mode with OST-synced bilingual lyrics, rotated mobile widescreen layout, and curated worlds for The First Frost, As Beautiful As You, Pursuit of Jade, and Love in the Clouds." },
+      { "kind": "added", "text": "Added Tauri desktop shell, Settings page, Google owner auth via deep links, SQLite/IndexedDB offline snapshots, and automated desktop updater releases." }
+    ]
+  }
+]

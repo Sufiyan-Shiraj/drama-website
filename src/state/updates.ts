@@ -8,9 +8,21 @@ const GITHUB_RELEASES_LATEST_API = `https://api.github.com/repos/${REPO_SLUG}/re
 const UPDATER_LATEST_JSON_URL = `https://github.com/${REPO_SLUG}/releases/download/updater/latest.json`;
 const ANDROID_LATEST_JSON_URL = `https://github.com/${REPO_SLUG}/releases/download/updater/android-latest.json`;
 const ANDROID_CHECK_CACHE_KEY = 'drama-ranking-android-update-checked-at';
+const UPDATE_LOGS_STORAGE_KEY = 'drama-ranking-update-logs-v1';
+const LAST_SEEN_VERSION_KEY = 'drama-ranking-last-seen-version';
+const MAX_UPDATE_LOGS = 100;
 const AUTO_CHECK_COOLDOWN_MS = 15 * 60 * 1000;
 
 export type UpdateMode = 'desktop' | 'android' | 'off';
+export type UpdateLogLevel = 'info' | 'ok' | 'warn' | 'error';
+
+export interface UpdateLogEntry {
+  id: string;
+  ts: number;
+  level: UpdateLogLevel;
+  message: string;
+  version?: string | null;
+}
 
 export type UpdateState =
   | { phase: 'off' }
@@ -50,11 +62,97 @@ interface PendingCheckHandlers {
 }
 
 let state: UpdateState = { phase: 'idle', checkedAt: getSavedAndroidCheckTime() };
+let updateLogs: UpdateLogEntry[] = loadUpdateLogs();
 let pendingDesktopUpdate: Update | null = null;
 let pendingAndroidCandidate: AndroidReleaseCandidate | null = null;
 let pendingAndroidCheck: PendingCheckHandlers | null = null;
 let androidListenerAttached = false;
+let bootVersionRecorded = false;
 const listeners = new Set<() => void>();
+const logListeners = new Set<() => void>();
+
+function loadUpdateLogs(): UpdateLogEntry[] {
+  try {
+    const raw = localStorage.getItem(UPDATE_LOGS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as UpdateLogEntry[]).slice(0, MAX_UPDATE_LOGS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUpdateLogs(entries: UpdateLogEntry[]) {
+  try {
+    localStorage.setItem(UPDATE_LOGS_STORAGE_KEY, JSON.stringify(entries.slice(0, MAX_UPDATE_LOGS)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function appendUpdateLog(
+  level: UpdateLogLevel,
+  message: string,
+  version?: string | null
+) {
+  const entry: UpdateLogEntry = {
+    id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    ts: Date.now(),
+    level,
+    message,
+    version: version ?? null,
+  };
+  updateLogs = [entry, ...updateLogs].slice(0, MAX_UPDATE_LOGS);
+  saveUpdateLogs(updateLogs);
+  for (const listener of logListeners) listener();
+}
+
+export function clearUpdateLogs() {
+  updateLogs = [];
+  try {
+    localStorage.removeItem(UPDATE_LOGS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+  for (const listener of logListeners) listener();
+}
+
+export function formatUpdateLogsText(): string {
+  return updateLogs
+    .map((entry) => {
+      const iso = new Date(entry.ts).toISOString();
+      const ver = entry.version ? ` [v${normalizeVersion(entry.version)}]` : '';
+      return `${iso} [${entry.level.toUpperCase()}]${ver} ${entry.message}`;
+    })
+    .join('\n');
+}
+
+export function useUpdateLogs(): UpdateLogEntry[] {
+  return useSyncExternalStore(
+    (listener) => {
+      logListeners.add(listener);
+      return () => logListeners.delete(listener);
+    },
+    () => updateLogs
+  );
+}
+
+export async function recordInstalledAppVersion(currentVersion: string) {
+  if (bootVersionRecorded || !currentVersion) return;
+  bootVersionRecorded = true;
+  const clean = normalizeVersion(currentVersion);
+  try {
+    const prev = localStorage.getItem(LAST_SEEN_VERSION_KEY);
+    if (!prev) {
+      appendUpdateLog('info', `Initialized updater log on v${clean}`, clean);
+    } else if (normalizeVersion(prev) !== clean) {
+      appendUpdateLog('ok', `App updated from v${normalizeVersion(prev)} to v${clean}`, clean);
+    }
+    localStorage.setItem(LAST_SEEN_VERSION_KEY, clean);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function getSavedAndroidCheckTime(): number | null {
   try {
@@ -139,6 +237,7 @@ function ensureAndroidEventListener() {
       window.clearTimeout(pending.timer);
       try {
         const parsed = JSON.parse(message || '{}') as {
+          source?: string;
           version?: string;
           notes?: string;
           downloadUrl?: string;
@@ -147,10 +246,21 @@ function ensureAndroidEventListener() {
           sha256?: string;
         };
         const latestVer = normalizeVersion(parsed.version || '');
+        const sourceLabel = parsed.source || 'native';
         if (!latestVer || compareSemver(latestVer, pending.currentVersion) <= 0) {
+          appendUpdateLog(
+            'ok',
+            `Checked via ${sourceLabel}: up to date on v${normalizeVersion(pending.currentVersion)}`,
+            pending.currentVersion
+          );
           pending.resolve(null);
           return;
         }
+        appendUpdateLog(
+          'ok',
+          `Found v${latestVer} via ${sourceLabel}${parsed.sha256 ? ' (SHA-256 available)' : ''}`,
+          latestVer
+        );
         const derived = deriveApkDownload(latestVer);
         pending.resolve({
           version: latestVer,
@@ -174,7 +284,9 @@ function ensureAndroidEventListener() {
       pendingAndroidCheck = null;
       if (!pending) return;
       window.clearTimeout(pending.timer);
-      pending.reject(new Error(message || 'Could not check for Android updates'));
+      const msg = message || 'Could not check for Android updates';
+      appendUpdateLog('error', `Android update check failed: ${msg}`);
+      pending.reject(new Error(msg));
       return;
     }
 
@@ -183,13 +295,33 @@ function ensureAndroidEventListener() {
       ('version' in state && state.version ? state.version : '');
 
     if (event === 'progress') {
+      const numDone = Number(done) || 0;
+      const numTotal = total > 0 ? Number(total) : null;
+      if (state.phase !== 'downloading' && numDone === 0) {
+        appendUpdateLog(
+          'info',
+          `Downloading APK${numTotal ? ` (${formatBytes(numTotal)})` : ''}...`,
+          activeVersion
+        );
+      } else if (numTotal && numDone >= numTotal && state.phase === 'downloading' && state.done < numTotal) {
+        appendUpdateLog(
+          'ok',
+          `APK download complete (${formatBytes(numDone)}) — verifying package...`,
+          activeVersion
+        );
+      }
       set({
         phase: 'downloading',
         version: activeVersion,
-        done: Number(done) || 0,
-        total: total > 0 ? Number(total) : null,
+        done: numDone,
+        total: numTotal,
       });
     } else if (event === 'needs-permission') {
+      appendUpdateLog(
+        'warn',
+        'Permission required: waiting for "Install unknown apps" toggle',
+        activeVersion
+      );
       set({
         phase: 'needs-permission',
         version: activeVersion,
@@ -198,13 +330,16 @@ function ensureAndroidEventListener() {
           'Allow "Install unknown apps" for Drama Ranking, then return here to install.',
       });
     } else if (event === 'installer-launched') {
+      const ver = message || activeVersion;
+      appendUpdateLog('ok', `Android package installer launched for v${ver}`, ver);
       set({
         phase: 'installing',
-        version: message || activeVersion,
+        version: ver,
         releaseUrl: pendingAndroidCandidate?.releaseUrl,
       });
     } else if (event === 'installer-returned') {
       const ver = message || activeVersion;
+      appendUpdateLog('warn', `Returned from Android installer without updating to v${ver}`, ver);
       if (ver) {
         set({
           phase: 'available',
@@ -223,9 +358,11 @@ function ensureAndroidEventListener() {
         set({ phase: 'idle', checkedAt: getSavedAndroidCheckTime() });
       }
     } else if (event === 'error') {
+      const msg = message || 'Could not download Android APK';
+      appendUpdateLog('error', `Android install error: ${msg}`, activeVersion || null);
       set({
         phase: 'failed',
-        message: message || 'Could not download Android APK',
+        message: msg,
         version: activeVersion || null,
       });
     }
@@ -445,11 +582,16 @@ export async function checkForUpdate(options: { automatic?: boolean } = {}): Pro
   }
 
   set({ phase: 'checking' });
+  appendUpdateLog(
+    'info',
+    `Starting ${options.automatic ? 'automatic' : 'manual'} ${mode} update check...`
+  );
 
   if (mode === 'android') {
     try {
       const { getVersion } = await import('@tauri-apps/api/app');
       const currentVersion = await getVersion().catch(() => '0.1.0');
+      await recordInstalledAppVersion(currentVersion);
       const candidate = await fetchLatestAndroidRelease(currentVersion);
       const now = Date.now();
       saveAndroidCheckTime(now);
@@ -470,16 +612,22 @@ export async function checkForUpdate(options: { automatic?: boolean } = {}): Pro
         set({ phase: 'idle', checkedAt: now });
       }
     } catch (err) {
-      set({ phase: 'failed', message: failureMessage(err), version: null });
+      const msg = failureMessage(err);
+      appendUpdateLog('error', `Update check failed: ${msg}`);
+      set({ phase: 'failed', message: msg, version: null });
     }
     return null;
   }
 
   try {
+    const { getVersion } = await import('@tauri-apps/api/app');
+    const currentVersion = await getVersion().catch(() => '');
+    if (currentVersion) await recordInstalledAppVersion(currentVersion);
     const { check } = await import('@tauri-apps/plugin-updater');
     const update = await check();
     pendingDesktopUpdate = update;
     if (update) {
+      appendUpdateLog('ok', `Found desktop update v${update.version}`, update.version);
       set({
         phase: 'available',
         version: update.version,
@@ -487,11 +635,18 @@ export async function checkForUpdate(options: { automatic?: boolean } = {}): Pro
         later: false,
       });
     } else {
+      appendUpdateLog(
+        'ok',
+        `Up to date on desktop${currentVersion ? ` v${currentVersion}` : ''}`,
+        currentVersion || null
+      );
       set({ phase: 'idle', checkedAt: Date.now() });
     }
     return update;
   } catch (err) {
-    set({ phase: 'failed', message: failureMessage(err), version: null });
+    const msg = failureMessage(err);
+    appendUpdateLog('error', `Desktop update check failed: ${msg}`);
+    set({ phase: 'failed', message: msg, version: null });
     return null;
   }
 }
@@ -532,6 +687,7 @@ export async function installUpdate(): Promise<void> {
     }
 
     set({ phase: 'downloading', version: candidate.version, done: 0, total: null });
+    appendUpdateLog('info', `Starting Android APK download for v${candidate.version}`, candidate.version);
     const fileName = candidate.assetName || `Drama-Ranking-${candidate.version}-arm64.apk`;
     if (bridge.downloadAndInstallApkVerified) {
       bridge.downloadAndInstallApkVerified(
@@ -553,16 +709,23 @@ export async function installUpdate(): Promise<void> {
   let done = 0;
   let total: number | null = null;
   set({ phase: 'downloading', version, done, total });
+  appendUpdateLog('info', `Starting desktop update download for v${version}`, version);
 
   try {
     await update.downloadAndInstall((event) => {
       if (event.event === 'Started') {
         total = event.data.contentLength ?? null;
+        appendUpdateLog(
+          'info',
+          `Desktop package started${total ? ` (${formatBytes(total)})` : ''}`,
+          version
+        );
         set({ phase: 'downloading', version, done, total });
       } else if (event.event === 'Progress') {
         done += event.data.chunkLength;
         set({ phase: 'downloading', version, done, total });
       } else if (event.event === 'Finished') {
+        appendUpdateLog('ok', `Desktop package verified — launching installer for v${version}`, version);
         set({ phase: 'restarting', version });
       }
     });
@@ -571,7 +734,9 @@ export async function installUpdate(): Promise<void> {
     const { relaunch } = await import('@tauri-apps/plugin-process');
     await relaunch();
   } catch (err) {
-    set({ phase: 'failed', message: failureMessage(err), version });
+    const msg = failureMessage(err);
+    appendUpdateLog('error', `Desktop update install failed: ${msg}`, version);
+    set({ phase: 'failed', message: msg, version });
   }
 }
 
@@ -586,12 +751,14 @@ export async function retryAndroidInstall(): Promise<void> {
 
 export function dismissUpdateOffer() {
   if (state.phase === 'available') {
+    appendUpdateLog('info', `Snoozed update prompt for v${state.version}`, state.version);
     set({ ...state, later: true });
   } else if (
     state.phase === 'failed' ||
     state.phase === 'needs-permission' ||
     state.phase === 'installing'
   ) {
+    appendUpdateLog('info', `Dismissed ${state.phase} update state`, state.version ?? null);
     if (state.phase === 'installing' || state.phase === 'needs-permission') {
       getAndroidBridge()?.clearPendingApk?.();
     }
