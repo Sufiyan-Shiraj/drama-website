@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.9",
+    "date": "2026-12-25",
+    "title": "My Fated Boy & Legally Romance Journey Worlds",
+    "changes": [
+      { "kind": "added", "text": "Added curated My Fated Boy Journey scene featuring the amber evening street walk and blush-pillow frames (OLEVOD watermark cleaned, 1920x1080)." },
+      { "kind": "added", "text": "Synced 63 bilingual lyric lines for the My Fated Boy OST theme (长不大的你, Zhang Yanfeng & Liu Junchizi)." },
+      { "kind": "added", "text": "Added curated Legally Romance Journey scene featuring the indoor snowfall umbrella frame and night ocean Ferris wheel balcony kiss (cropped cleanly to 16:9 1920x1080 with snow particles)." },
+      { "kind": "added", "text": "Synced 49 bilingual lyric lines for the Legally Romance OST (余生都是你, Huang Zitao / Z.TAO)." },
+      { "kind": "changed", "text": "Updated curating-drama-frames skill learnings and saved env-duo presets for both dramas." }
+    ]
+  },
+  {
     "version": "0.1.8",
     "date": "2026-12-23",
     "title": "Release Changelog & Update Activity Logs",

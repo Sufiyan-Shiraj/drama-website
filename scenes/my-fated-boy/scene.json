@@ -1,0 +1,57 @@
+{
+  "scene": {
+    "mood": ["warm", "intimate", "tender"],
+    "palette": ["#1c1210", "#c46d52", "#f4b97c"],
+    "particles": "fireflies",
+    "particleIntensity": 0.62,
+    "overlay": {
+      "color": "#c97a52",
+      "opacity": 0.09,
+      "blendMode": "soft-light"
+    },
+    "music": {
+      "title": "长不大的你 (The You Who Won't Grow Up)",
+      "artist": "张燕峰 & 刘君池子 (Zhang Yanfeng & Liu Junchizi)",
+      "youtubeId": "aLg9gqMWvsY",
+      "ambientChord": [220.0, 277.18, 329.63, 415.3]
+    },
+    "lyrics": "./lyrics/my-fated-boy.lrc",
+    "entrance": {
+      "effect": "golden-bloom",
+      "bridge": "gold"
+    },
+    "exit": {
+      "effect": "fade",
+      "bridge": "mist"
+    },
+    "frames": [
+      {
+        "caption": "An amber evening walk where seven years stop feeling like distance",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 49% 38%, rgba(244,185,124,0.16), transparent 60%)",
+        "vanishingPoint": { "x": 49, "y": 41 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 20, "y": 17, "z": 0.64, "rotateY": 10, "surface": "mist" },
+          "genres": { "x": 19, "y": 33, "z": 0.88, "rotateY": 10, "surface": "stone" },
+          "note": { "x": 48, "y": 73, "z": 1.0, "rotateX": 4, "surface": "stone" }
+        },
+        "dataShown": ["rank", "title", "genres", "note"]
+      },
+      {
+        "caption": "Hands clasped on blush pillows, promising to grow old side by side",
+        "backdrop": "./frame2.jpg",
+        "midgroundTint": "radial-gradient(circle at 51% 45%, rgba(232,146,118,0.16), transparent 58%)",
+        "vanishingPoint": { "x": 49, "y": 46 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 54, "y": 17, "z": 0.66, "rotateY": 0, "surface": "paper" },
+          "cast": { "x": 54, "y": 29, "z": 0.8, "rotateY": 0, "surface": "paper" },
+          "tags": { "x": 17, "y": 73, "z": 0.9, "rotateY": 10, "surface": "paper" },
+          "note": { "x": 52, "y": 77, "z": 1.02, "rotateX": 4, "surface": "paper" }
+        },
+        "dataShown": ["title", "cast", "tags", "note"]
+      }
+    ]
+  }
+}

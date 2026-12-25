@@ -1,0 +1,57 @@
+{
+  "scene": {
+    "mood": ["dreamy", "warm", "starlit"],
+    "palette": ["#0e1120", "#b87c4a", "#f2d2a0"],
+    "particles": "snow",
+    "particleIntensity": 0.72,
+    "overlay": {
+      "color": "#a87048",
+      "opacity": 0.08,
+      "blendMode": "soft-light"
+    },
+    "music": {
+      "title": "余生都是你 (The Rest of My Life Is Yours)",
+      "artist": "黄子韬 (Huang Zitao / Z.TAO)",
+      "youtubeId": "kp9clDY52W0",
+      "ambientChord": [261.63, 329.63, 392.0, 493.88]
+    },
+    "lyrics": "./lyrics/legally-romance.lrc",
+    "entrance": {
+      "effect": "golden-bloom",
+      "bridge": "gold"
+    },
+    "exit": {
+      "effect": "fade",
+      "bridge": "mist"
+    },
+    "frames": [
+      {
+        "caption": "He promised he could make it snow—and held an umbrella over her sky",
+        "backdrop": "./bg.jpg",
+        "midgroundTint": "radial-gradient(circle at 46% 36%, rgba(242,210,160,0.16), transparent 60%)",
+        "vanishingPoint": { "x": 46, "y": 36 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 73, "y": 21, "z": 0.64, "rotateY": -10, "surface": "wood" },
+          "genres": { "x": 73, "y": 37, "z": 0.86, "rotateY": -10, "surface": "wood" },
+          "note": { "x": 72, "y": 74, "z": 1.0, "rotateY": -8, "surface": "wood" }
+        },
+        "dataShown": ["rank", "title", "genres", "note"]
+      },
+      {
+        "caption": "Ten years later, right beneath the glowing Ferris wheel above the sea",
+        "backdrop": "./frame2.jpg",
+        "midgroundTint": "radial-gradient(circle at 49% 49%, rgba(114,132,235,0.16), transparent 58%)",
+        "vanishingPoint": { "x": 49, "y": 49 },
+        "characters": [],
+        "anchors": {
+          "title": { "x": 22, "y": 22, "z": 0.64, "rotateY": 10, "surface": "mist" },
+          "cast": { "x": 22, "y": 35, "z": 0.8, "rotateY": 10, "surface": "mist" },
+          "tags": { "x": 22, "y": 58, "z": 0.9, "rotateY": 10, "surface": "mist" },
+          "note": { "x": 50, "y": 15, "z": 1.0, "rotateX": 4, "surface": "mist" }
+        },
+        "dataShown": ["title", "cast", "tags", "note"]
+      }
+    ]
+  }
+}

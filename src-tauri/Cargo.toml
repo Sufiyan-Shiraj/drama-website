@@ -1,6 +1,6 @@
 [package]
 name = "drama-ranking"
-version = "0.1.8"
+version = "0.1.9"
 description = "Personal Drama Ranking app"
 authors = ["Sufiyan"]
 edition = "2021"
