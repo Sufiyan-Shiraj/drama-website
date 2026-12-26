@@ -1,6 +1,6 @@
 [package]
 name = "drama-ranking"
-version = "0.1.10"
+version = "0.1.11"
 description = "Personal Drama Ranking app"
 authors = ["Sufiyan"]
 edition = "2021"
@@ -26,3 +26,5 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 tauri-plugin-updater = "2"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy"] }
+tokio = { version = "1", features = ["net", "rt", "sync", "time"] }

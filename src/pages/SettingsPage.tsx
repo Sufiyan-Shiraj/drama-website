@@ -593,7 +593,9 @@ export function SettingsPage() {
                   {update.phase === 'checking'
                     ? 'Checking...'
                     : update.phase === 'downloading'
-                      ? 'Downloading...'
+                      ? update.connecting
+                        ? 'Connecting...'
+                        : 'Downloading...'
                       : update.phase === 'restarting'
                         ? 'Restarting...'
                         : 'Check for updates'}
@@ -715,9 +717,13 @@ export function SettingsPage() {
                 <p style={{ color: 'var(--text-muted)' }} className="font-mono-num text-xs">
                   {update.phase === 'restarting'
                     ? `Verified v${update.version}. Launching installer — app will close and reopen automatically...`
-                    : update.total
-                      ? `Downloading v${update.version}: ${formatBytes(update.done)} of ${formatBytes(update.total)} (${downloadPct}%)`
-                      : `Downloading v${update.version}: ${formatBytes(update.done)}`}
+                    : update.connecting
+                      ? update.done > 0
+                        ? `Switching to a faster connection (resuming v${update.version} from ${formatBytes(update.done)})...`
+                        : `Connecting to fastest server for v${update.version}...`
+                      : update.total
+                        ? `Downloading v${update.version}: ${formatBytes(update.done)} of ${formatBytes(update.total)} (${downloadPct}%)`
+                        : `Downloading v${update.version}: ${formatBytes(update.done)}`}
                 </p>
               </div>
             ) : update.phase === 'checking' ? (

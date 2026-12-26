@@ -22,10 +22,20 @@ import androidx.core.view.WindowInsetsCompat
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.net.HttpURLConnection
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.net.URL
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import okhttp3.Dns
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONObject
 
 class MainActivity : TauriActivity() {
@@ -36,6 +46,84 @@ class MainActivity : TauriActivity() {
   private var safeRightDp: Float = 0f
   private val downloading = AtomicBoolean(false)
   private val checking = AtomicBoolean(false)
+  private val learnedIps = ConcurrentHashMap<InetAddress, Pair<Boolean, Long>>()
+  private val lastPickedIp = ConcurrentHashMap<String, InetAddress>()
+
+  private fun learnIp(addr: InetAddress, good: Boolean) {
+    learnedIps[addr] = good to SystemClock.elapsedRealtime()
+  }
+
+  private fun getLearnedIp(addr: InetAddress): Boolean? {
+    val entry = learnedIps[addr] ?: return null
+    return if (SystemClock.elapsedRealtime() - entry.second < IP_CACHE_TTL_MS) entry.first else null
+  }
+
+  private val steadyDns = object : Dns {
+    override fun lookup(hostname: String): List<InetAddress> {
+      val found = Dns.SYSTEM.lookup(hostname)
+      if (found.size < 2) {
+        found.firstOrNull()?.let { lastPickedIp[hostname] = it }
+        return found
+      }
+
+      if (found.none { getLearnedIp(it) == true }) {
+        val latch = CountDownLatch(found.size)
+        val firstWinnerAt = AtomicLong(0L)
+        for (addr in found) {
+          Thread {
+            var ok = false
+            try {
+              Socket().use { s ->
+                s.connect(InetSocketAddress(addr, 443), IP_PROBE_TIMEOUT_MS)
+                ok = true
+              }
+            } catch (_: Exception) {
+              ok = false
+            } finally {
+              if (ok && getLearnedIp(addr) != false) {
+                learnIp(addr, true)
+                firstWinnerAt.compareAndSet(0L, SystemClock.elapsedRealtime())
+              }
+              latch.countDown()
+            }
+          }.apply { isDaemon = true; start() }
+        }
+
+        val deadline = SystemClock.elapsedRealtime() + IP_PROBE_TIMEOUT_MS + IP_PROBE_GRACE_MS
+        while (latch.count > 0 && SystemClock.elapsedRealtime() < deadline) {
+          val wonAt = firstWinnerAt.get()
+          if (wonAt > 0L && SystemClock.elapsedRealtime() - wonAt >= IP_PROBE_GRACE_MS) {
+            break
+          }
+          try {
+            latch.await(20L, TimeUnit.MILLISECONDS)
+          } catch (_: InterruptedException) {
+            break
+          }
+        }
+      }
+
+      val sorted = found.sortedBy {
+        when (getLearnedIp(it)) {
+          true -> 0
+          null -> 1
+          false -> 2
+        }
+      }
+      sorted.firstOrNull()?.let { lastPickedIp[hostname] = it }
+      return sorted
+    }
+  }
+
+  private val steadyHttp: OkHttpClient by lazy {
+    OkHttpClient.Builder()
+      .dns(steadyDns)
+      .followRedirects(false)
+      .followSslRedirects(false)
+      .connectTimeout(6, TimeUnit.SECONDS)
+      .readTimeout(12, TimeUnit.SECONDS)
+      .build()
+  }
 
   private val prefs by lazy {
     getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -272,50 +360,52 @@ class MainActivity : TauriActivity() {
       host.endsWith(".githubusercontent.com")
   }
 
-  private fun openConnectionFollowingRedirects(rawUrl: String, allowApi: Boolean = false): HttpURLConnection {
+  private fun openResponseFollowingRedirects(
+    rawUrl: String,
+    allowApi: Boolean = false,
+    rangeStart: Long = 0L
+  ): Response {
     var currentUrl = rawUrl
     var redirects = 0
     while (true) {
       if (!isAllowedGitHubHost(currentUrl, allowApi = allowApi)) {
         throw SecurityException("Refused redirect to untrusted host")
       }
-      val conn = (URL(currentUrl).openConnection() as HttpURLConnection).apply {
-        instanceFollowRedirects = false
-        connectTimeout = 15000
-        readTimeout = 30000
-        setRequestProperty("User-Agent", "DramaRanking-Android/${BuildConfig.VERSION_NAME}")
-        if (allowApi && currentUrl.contains("api.github.com")) {
-          setRequestProperty("Accept", "application/vnd.github+json")
-        }
+      val reqBuilder = Request.Builder()
+        .url(currentUrl)
+        .header("User-Agent", "DramaRanking-Android/${BuildConfig.VERSION_NAME}")
+      if (allowApi && currentUrl.contains("api.github.com")) {
+        reqBuilder.header("Accept", "application/vnd.github+json")
       }
-      val code = conn.responseCode
+      if (rangeStart > 0L) {
+        reqBuilder.header("Range", "bytes=$rangeStart-")
+      }
+      val response = steadyHttp.newCall(reqBuilder.build()).execute()
+      val code = response.code
       if (code in 301..308 && code != 304) {
-        val nextLoc = conn.getHeaderField("Location")
+        val nextLoc = response.header("Location")
           ?: run {
-            conn.disconnect()
+            response.close()
             throw IllegalStateException("Missing redirect location")
           }
         val resolved = URL(URL(currentUrl), nextLoc).toString()
-        conn.disconnect()
+        response.close()
         redirects += 1
         if (redirects > 8) throw IllegalStateException("Too many redirects")
         currentUrl = resolved
         continue
       }
-      if (code !in 200..299) {
-        conn.disconnect()
+      if (!response.isSuccessful && code != 416) {
+        response.close()
         throw IllegalStateException("HTTP $code")
       }
-      return conn
+      return response
     }
   }
 
   private fun fetchText(url: String, allowApi: Boolean = false): String {
-    val conn = openConnectionFollowingRedirects(url, allowApi = allowApi)
-    try {
-      return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-    } finally {
-      conn.disconnect()
+    openResponseFollowingRedirects(url, allowApi = allowApi).use { response ->
+      return response.body?.string() ?: throw IllegalStateException("Empty response")
     }
   }
 
@@ -504,9 +594,10 @@ class MainActivity : TauriActivity() {
     ) {
       if (!checking.compareAndSet(false, true)) return
       Thread {
+        val checkBegan = SystemClock.elapsedRealtime()
         var lastError = "Could not check for Android updates"
         try {
-          // 1. Primary: CDN android-latest.json (no API rate limit, no CORS, includes SHA-256)
+          // 1. Primary: CDN android-latest.json (steady DNS skips dead GitHub IPs immediately)
           try {
             val raw = fetchText(androidManifestUrl, allowApi = false)
             val json = JSONObject(raw)
@@ -522,6 +613,7 @@ class MainActivity : TauriActivity() {
                 .put("releaseUrl", json.optString("releaseUrl", "https://github.com/$repoSlug/releases/tag/v$ver"))
                 .put("sha256", json.optString("sha256", "").trim())
                 .put("size", json.optLong("size", 0L))
+                .put("elapsedMs", SystemClock.elapsedRealtime() - checkBegan)
               emitUpdaterEvent("check-result", 0L, -1L, result.toString())
               return@Thread
             }
@@ -551,6 +643,7 @@ class MainActivity : TauriActivity() {
                 .put("releaseUrl", data.optString("html_url", "https://github.com/$repoSlug/releases/tag/v$ver"))
                 .put("sha256", "")
                 .put("size", asset?.optLong("size", 0L) ?: 0L)
+                .put("elapsedMs", SystemClock.elapsedRealtime() - checkBegan)
               emitUpdaterEvent("check-result", 0L, -1L, result.toString())
               return@Thread
             }
@@ -574,6 +667,7 @@ class MainActivity : TauriActivity() {
                 .put("releaseUrl", "https://github.com/$repoSlug/releases/tag/v$ver")
                 .put("sha256", "")
                 .put("size", 0L)
+                .put("elapsedMs", SystemClock.elapsedRealtime() - checkBegan)
               emitUpdaterEvent("check-result", 0L, -1L, result.toString())
               return@Thread
             }
@@ -609,46 +703,98 @@ class MainActivity : TauriActivity() {
       }
 
       Thread {
-        var conn: HttpURLConnection? = null
-        var partFile: File? = null
         try {
           val updatesDir = File(cacheDir, "updates").apply { mkdirs() }
-          updatesDir.listFiles()?.forEach { it.delete() }
-          clearPendingPrefs()
-
           val safeName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_")
             .let { if (it.endsWith(".apk", ignoreCase = true)) it else "$it.apk" }
-          partFile = File(updatesDir, "$safeName.part")
+          val partFile = File(updatesDir, "$safeName.part")
           val finalFile = File(updatesDir, safeName)
 
-          conn = openConnectionFollowingRedirects(rawUrl, allowApi = false)
-
-          val totalBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            conn.contentLengthLong
-          } else {
-            conn.contentLength.toLong()
+          // Clean stale updates from other versions, but preserve matching .part to resume!
+          val keepPart = partFile.canonicalPath
+          updatesDir.listFiles()?.forEach { f ->
+            if (f.canonicalPath != keepPart) f.delete()
           }
-          var downloaded = 0L
-          var lastEmit = 0L
+          clearPendingPrefs()
 
-          emitUpdaterEvent("progress", 0L, totalBytes)
+          var totalBytes = -1L
+          var emptyHanded = 0
+          var swaps = 0
+          var downloaded = if (partFile.exists()) partFile.length() else 0L
 
-          conn.inputStream.use { input ->
-            FileOutputStream(partFile).use { output ->
-              val buffer = ByteArray(16 * 1024)
-              while (true) {
-                val read = input.read(buffer)
-                if (read <= 0) break
-                output.write(buffer, 0, read)
-                downloaded += read
-                val now = SystemClock.elapsedRealtime()
-                if (now - lastEmit >= 80L) {
-                  lastEmit = now
+          while (true) {
+            emitUpdaterEvent("connecting", downloaded, totalBytes, targetVersion.trim())
+            val before = downloaded
+            var attemptErr: String? = null
+            var lastHost: String? = null
+
+            try {
+              openResponseFollowingRedirects(rawUrl, allowApi = false, rangeStart = downloaded).use { response ->
+                lastHost = response.request.url.host
+                val code = response.code
+                if (code == 416) {
+                  // Already have all bytes (or stale range); verify below.
+                  if (totalBytes <= 0L) totalBytes = downloaded
+                } else {
+                  val append = (code == 206 && downloaded > 0L)
+                  if (!append) {
+                    downloaded = 0L
+                    if (partFile.exists()) partFile.delete()
+                  }
+                  val body = response.body ?: throw IllegalStateException("Empty APK response")
+                  val remaining = body.contentLength()
+                  totalBytes = if (remaining >= 0L) downloaded + remaining else totalBytes
+
+                  var lastEmit = 0L
+                  var watchAt = SystemClock.elapsedRealtime()
+                  var watchBytes = downloaded
                   emitUpdaterEvent("progress", downloaded, totalBytes)
+
+                  body.byteStream().use { input ->
+                    FileOutputStream(partFile, append).use { output ->
+                      val buffer = ByteArray(16 * 1024)
+                      while (true) {
+                        val read = input.read(buffer)
+                        if (read <= 0) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        val now = SystemClock.elapsedRealtime()
+                        if (now - lastEmit >= 80L) {
+                          lastEmit = now
+                          emitUpdaterEvent("progress", downloaded, totalBytes)
+                        }
+                        val elapsed = now - watchAt
+                        if (elapsed >= DL_WATCH_MS) {
+                          val rate = ((downloaded - watchBytes) * 1000L) / elapsed.coerceAtLeast(1L)
+                          val nearlyDone = totalBytes > 0L && (totalBytes - downloaded) < DL_MIN_BYTES_PER_SEC
+                          if (rate < DL_MIN_BYTES_PER_SEC && !nearlyDone && swaps < DL_MAX_SWAPS) {
+                            swaps += 1
+                            lastHost?.let { h -> lastPickedIp[h]?.let { learnIp(it, false) } }
+                            throw IllegalStateException("Connection too slow, switching")
+                          }
+                          watchAt = now
+                          watchBytes = downloaded
+                        }
+                      }
+                      output.fd.sync()
+                    }
+                  }
                 }
               }
-              output.fd.sync()
+            } catch (e: Exception) {
+              attemptErr = e.message ?: "Connection interrupted"
+              if (e is SecurityException) throw e
+              lastHost?.let { h -> lastPickedIp[h]?.let { learnIp(it, false) } }
             }
+
+            if (attemptErr == null && downloaded > 0L && (totalBytes <= 0L || downloaded == totalBytes)) {
+              break
+            }
+            emptyHanded = if (downloaded > before) 0 else emptyHanded + 1
+            if (emptyHanded >= DL_MAX_RETRIES) {
+              throw IllegalStateException(attemptErr ?: "Download incomplete ($downloaded of $totalBytes bytes)")
+            }
+            Thread.sleep(350L * emptyHanded)
           }
 
           if (downloaded <= 0L) {
@@ -658,11 +804,13 @@ class MainActivity : TauriActivity() {
             throw IllegalStateException("Download incomplete ($downloaded of $totalBytes bytes)")
           }
           if (!hasZipHeader(partFile)) {
+            partFile.delete()
             throw IllegalStateException("Downloaded file is not a valid APK package")
           }
           val expectedHash = expectedSha256.trim().lowercase()
           val actualHash = if (expectedHash.isNotBlank()) computeSha256(partFile) else ""
           if (expectedHash.isNotBlank() && actualHash != expectedHash) {
+            partFile.delete()
             throw IllegalStateException("APK integrity verification failed (SHA-256 mismatch)")
           }
 
@@ -677,11 +825,8 @@ class MainActivity : TauriActivity() {
           downloading.set(false)
           launchApkInstaller(finalFile, targetVersion.trim())
         } catch (e: Exception) {
-          runCatching { partFile?.delete() }
           downloading.set(false)
           emitUpdaterEvent("error", 0L, -1L, e.message ?: "APK download failed")
-        } finally {
-          conn?.disconnect()
         }
       }.start()
     }
@@ -694,5 +839,12 @@ class MainActivity : TauriActivity() {
     private const val KEY_PENDING_SHA256 = "pending_apk_sha256"
     private const val KEY_AWAITING_PERMISSION = "awaiting_permission"
     private const val KEY_INSTALLER_LAUNCHED = "installer_launched"
+    private const val IP_PROBE_TIMEOUT_MS = 1500
+    private const val IP_PROBE_GRACE_MS = 80L
+    private const val IP_CACHE_TTL_MS = 5L * 60L * 1000L
+    private const val DL_WATCH_MS = 8000L
+    private const val DL_MIN_BYTES_PER_SEC = 60L * 1024L
+    private const val DL_MAX_RETRIES = 4
+    private const val DL_MAX_SWAPS = 8
   }
 }

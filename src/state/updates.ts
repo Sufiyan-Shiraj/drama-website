@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { Update } from '@tauri-apps/plugin-updater';
+import { Channel, invoke } from '@tauri-apps/api/core';
 import { isTauriRuntime, platform } from '../platform';
 import { getAndroidBridge, getAppPlatformInfo } from '../platform/tauri';
 
@@ -39,7 +39,7 @@ export type UpdateState =
       assetName?: string | null;
       sha256?: string | null;
     }
-  | { phase: 'downloading'; version: string; done: number; total: number | null }
+  | { phase: 'downloading'; version: string; done: number; total: number | null; connecting?: boolean }
   | { phase: 'installing'; version: string; releaseUrl?: string | null }
   | { phase: 'needs-permission'; version: string; message: string }
   | { phase: 'restarting'; version: string }
@@ -63,7 +63,7 @@ interface PendingCheckHandlers {
 
 let state: UpdateState = { phase: 'idle', checkedAt: getSavedAndroidCheckTime() };
 let updateLogs: UpdateLogEntry[] = loadUpdateLogs();
-let pendingDesktopUpdate: Update | null = null;
+let pendingDesktopVersion: string | null = null;
 let pendingAndroidCandidate: AndroidReleaseCandidate | null = null;
 let pendingAndroidCheck: PendingCheckHandlers | null = null;
 let androidListenerAttached = false;
@@ -244,13 +244,15 @@ function ensureAndroidEventListener() {
           assetName?: string;
           releaseUrl?: string;
           sha256?: string;
+          elapsedMs?: number;
         };
         const latestVer = normalizeVersion(parsed.version || '');
         const sourceLabel = parsed.source || 'native';
+        const took = typeof parsed.elapsedMs === 'number' ? ` (${parsed.elapsedMs} ms)` : '';
         if (!latestVer || compareSemver(latestVer, pending.currentVersion) <= 0) {
           appendUpdateLog(
             'ok',
-            `Checked via ${sourceLabel}: up to date on v${normalizeVersion(pending.currentVersion)}`,
+            `Checked via ${sourceLabel}${took}: up to date on v${normalizeVersion(pending.currentVersion)}`,
             pending.currentVersion
           );
           pending.resolve(null);
@@ -258,7 +260,7 @@ function ensureAndroidEventListener() {
         }
         appendUpdateLog(
           'ok',
-          `Found v${latestVer} via ${sourceLabel}${parsed.sha256 ? ' (SHA-256 available)' : ''}`,
+          `Found v${latestVer} via ${sourceLabel}${took}${parsed.sha256 ? ' (SHA-256 available)' : ''}`,
           latestVer
         );
         const derived = deriveApkDownload(latestVer);
@@ -294,10 +296,29 @@ function ensureAndroidEventListener() {
       pendingAndroidCandidate?.version ||
       ('version' in state && state.version ? state.version : '');
 
-    if (event === 'progress') {
+    if (event === 'connecting') {
       const numDone = Number(done) || 0;
       const numTotal = total > 0 ? Number(total) : null;
-      if (state.phase !== 'downloading' && numDone === 0) {
+      appendUpdateLog(
+        'info',
+        numDone > 0
+          ? `Switching to a faster connection (resuming from ${formatBytes(numDone)})...`
+          : 'Connecting to fastest download server...',
+        activeVersion
+      );
+      set({
+        phase: 'downloading',
+        version: activeVersion,
+        done: numDone,
+        total: numTotal,
+        connecting: true,
+      });
+    } else if (event === 'progress') {
+      const numDone = Number(done) || 0;
+      const numTotal = total > 0 ? Number(total) : null;
+      const startedReceiving =
+        state.phase !== 'downloading' || Boolean(state.connecting && numDone === 0);
+      if (startedReceiving && numDone === 0) {
         appendUpdateLog(
           'info',
           `Downloading APK${numTotal ? ` (${formatBytes(numTotal)})` : ''}...`,
@@ -315,6 +336,7 @@ function ensureAndroidEventListener() {
         version: activeVersion,
         done: numDone,
         total: numTotal,
+        connecting: false,
       });
     } else if (event === 'needs-permission') {
       appendUpdateLog(
@@ -501,7 +523,7 @@ async function fetchLatestAndroidRelease(currentVersion: string): Promise<Androi
           pendingAndroidCheck = null;
           reject(new Error('Update check timed out. Check your connection and retry.'));
         }
-      }, 25000);
+      }, 15000);
       pendingAndroidCheck = { resolve, reject, currentVersion, timer };
       bridge.checkLatestAndroidUpdate!(
         ANDROID_LATEST_JSON_URL,
@@ -558,7 +580,15 @@ async function fetchLatestAndroidRelease(currentVersion: string): Promise<Androi
   throw apiError ?? new Error('Could not check GitHub Releases');
 }
 
-export async function checkForUpdate(options: { automatic?: boolean } = {}): Promise<Update | null> {
+export interface DesktopUpdateOffer {
+  version: string;
+  notes: string;
+  elapsedMs?: number;
+}
+
+export async function checkForUpdate(
+  options: { automatic?: boolean } = {}
+): Promise<DesktopUpdateOffer | null> {
   const mode = await getUpdateMode();
   if (mode === 'off') {
     set({ phase: 'off' });
@@ -623,15 +653,15 @@ export async function checkForUpdate(options: { automatic?: boolean } = {}): Pro
     const { getVersion } = await import('@tauri-apps/api/app');
     const currentVersion = await getVersion().catch(() => '');
     if (currentVersion) await recordInstalledAppVersion(currentVersion);
-    const { check } = await import('@tauri-apps/plugin-updater');
-    const update = await check();
-    pendingDesktopUpdate = update;
-    if (update) {
-      appendUpdateLog('ok', `Found desktop update v${update.version}`, update.version);
+    const found = await invoke<DesktopUpdateOffer | null>('check_for_update');
+    pendingDesktopVersion = found?.version ?? null;
+    if (found) {
+      const took = typeof found.elapsedMs === 'number' ? ` (${found.elapsedMs} ms)` : '';
+      appendUpdateLog('ok', `Found desktop update v${found.version}${took}`, found.version);
       set({
         phase: 'available',
-        version: update.version,
-        notes: update.body?.trim() ?? '',
+        version: found.version,
+        notes: found.notes?.trim() ?? '',
         later: false,
       });
     } else {
@@ -642,7 +672,7 @@ export async function checkForUpdate(options: { automatic?: boolean } = {}): Pro
       );
       set({ phase: 'idle', checkedAt: Date.now() });
     }
-    return update;
+    return found;
   } catch (err) {
     const msg = failureMessage(err);
     appendUpdateLog('error', `Desktop update check failed: ${msg}`);
@@ -686,7 +716,7 @@ export async function installUpdate(): Promise<void> {
       return;
     }
 
-    set({ phase: 'downloading', version: candidate.version, done: 0, total: null });
+    set({ phase: 'downloading', version: candidate.version, done: 0, total: null, connecting: true });
     appendUpdateLog('info', `Starting Android APK download for v${candidate.version}`, candidate.version);
     const fileName = candidate.assetName || `Drama-Ranking-${candidate.version}-arm64.apk`;
     if (bridge.downloadAndInstallApkVerified) {
@@ -702,34 +732,56 @@ export async function installUpdate(): Promise<void> {
     return;
   }
 
-  const update = pendingDesktopUpdate;
-  if (!update) return;
+  const version = pendingDesktopVersion;
+  if (!version) return;
 
-  const version = update.version;
-  let done = 0;
-  let total: number | null = null;
-  set({ phase: 'downloading', version, done, total });
+  let startedLogged = false;
+  let downloadedLogged = false;
+  set({ phase: 'downloading', version, done: 0, total: null, connecting: true });
   appendUpdateLog('info', `Starting desktop update download for v${version}`, version);
 
   try {
-    await update.downloadAndInstall((event) => {
-      if (event.event === 'Started') {
-        total = event.data.contentLength ?? null;
+    const onProgress = new Channel<{
+      done: number;
+      total: number | null;
+      connecting: boolean;
+    }>();
+    onProgress.onmessage = (msg) => {
+      if (msg.connecting) {
         appendUpdateLog(
           'info',
-          `Desktop package started${total ? ` (${formatBytes(total)})` : ''}`,
+          msg.done > 0
+            ? `Switching to a faster connection (resuming from ${formatBytes(msg.done)})...`
+            : 'Connecting to fastest download server...',
           version
         );
-        set({ phase: 'downloading', version, done, total });
-      } else if (event.event === 'Progress') {
-        done += event.data.chunkLength;
-        set({ phase: 'downloading', version, done, total });
-      } else if (event.event === 'Finished') {
-        appendUpdateLog('ok', `Desktop package verified — launching installer for v${version}`, version);
-        set({ phase: 'restarting', version });
+      } else if (!startedLogged) {
+        startedLogged = true;
+        appendUpdateLog(
+          'info',
+          `Desktop package started${msg.total ? ` (${formatBytes(msg.total)})` : ''}`,
+          version
+        );
       }
-    });
+      if (!msg.connecting && msg.total && msg.done >= msg.total && !downloadedLogged) {
+        downloadedLogged = true;
+        appendUpdateLog(
+          'ok',
+          `Desktop package downloaded (${formatBytes(msg.done)}) — verifying signature...`,
+          version
+        );
+      }
+      set({
+        phase: 'downloading',
+        version,
+        done: msg.done,
+        total: msg.total,
+        connecting: msg.connecting,
+      });
+    };
 
+    await invoke('install_update', { onProgress });
+    appendUpdateLog('ok', `Desktop package verified — launching installer for v${version}`, version);
     set({ phase: 'restarting', version });
     const { relaunch } = await import('@tauri-apps/plugin-process');
     await relaunch();

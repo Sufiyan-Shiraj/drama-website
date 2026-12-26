@@ -1,6 +1,10 @@
 mod cache;
 mod files;
 mod images;
+#[cfg(desktop)]
+mod self_update;
+#[cfg(desktop)]
+mod steady;
 
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -9,6 +13,45 @@ use tauri_plugin_opener::OpenerExt;
 
 struct PendingDeepLink(Mutex<Option<String>>);
 struct UpdatesOn(bool);
+
+#[cfg(not(desktop))]
+mod self_update {
+    use serde::Serialize;
+    use tauri::ipc::Channel;
+    use tauri::State;
+
+    #[derive(Default)]
+    pub struct Offered;
+
+    #[derive(Clone, Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct Progress {
+        pub done: u64,
+        pub total: Option<u64>,
+        pub connecting: bool,
+    }
+
+    #[derive(Serialize)]
+    #[serde(rename_all = "camelCase")]
+    pub struct Newer {
+        pub version: String,
+        pub notes: String,
+        pub elapsed_ms: u64,
+    }
+
+    #[tauri::command]
+    pub async fn check_for_update(_offered: State<'_, Offered>) -> Result<Option<Newer>, String> {
+        Ok(None)
+    }
+
+    #[tauri::command]
+    pub async fn install_update(
+        _offered: State<'_, Offered>,
+        _on_progress: Channel<Progress>,
+    ) -> Result<(), String> {
+        Err("Desktop updater is unavailable on mobile.".into())
+    }
+}
 
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -95,6 +138,7 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .manage(PendingDeepLink(Mutex::new(None)))
         .manage(UpdatesOn(updates))
+        .manage(self_update::Offered::default())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_deep_link::init())
@@ -166,6 +210,8 @@ pub fn run() {
             take_pending_deep_link,
             updates_on,
             app_platform_info,
+            self_update::check_for_update,
+            self_update::install_update,
             cache::load_cached_dataset,
             cache::save_cached_dataset,
             files::save_file_dialog,

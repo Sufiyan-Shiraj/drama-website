@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.1.11",
+    "date": "2026-12-26",
+    "title": "Fast IP-Racing & Resumable Auto-Updater",
+    "changes": [
+      { "kind": "added", "text": "Ported Wisp-style parallel DNS IP racing to desktop (src-tauri/src/steady.rs) and Android (OkHttp steadyDns in MainActivity.kt) so dead GitHub CDN addresses are skipped immediately instead of stalling 10-20+ seconds." },
+      { "kind": "added", "text": "Added a 5-minute good/dead-IP cache and shorter check timeouts (6s connect, 12s read, 15s JS guard) with elapsed-time logging in Update Activity Logs." },
+      { "kind": "added", "text": "Added resumable HTTP Range downloads on desktop and Android (keeping matching .part files on Android), automatically dropping stalled or crawling connections and switching to a healthier IP while keeping Ed25519 signature and SHA-256 verification." },
+      { "kind": "changed", "text": "Added live Connecting and Switching to a faster connection status text in Settings and the update prompt modal." }
+    ]
+  },
+  {
     "version": "0.1.10",
     "date": "2026-12-26",
     "title": "Mobile Journey Audio Fix & Cleaner Auth UI",

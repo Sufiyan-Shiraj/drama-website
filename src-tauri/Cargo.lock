@@ -865,9 +865,10 @@ dependencies = [
 
 [[package]]
 name = "drama-ranking"
-version = "0.1.10"
+version = "0.1.11"
 dependencies = [
  "image",
+ "reqwest",
  "rusqlite",
  "serde",
  "serde_json",
@@ -879,6 +880,7 @@ dependencies = [
  "tauri-plugin-process",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "tokio",
 ]
 
 [[package]]

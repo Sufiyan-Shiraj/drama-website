@@ -166,9 +166,13 @@ export function UpdatePromptModal() {
                 {update.phase === 'restarting'
                   ? 'Drama Ranking will close briefly and reopen on the new version.'
                   : busy
-                    ? isAndroid
-                      ? 'Downloading Android update package...'
-                      : 'Downloading verified update package.'
+                    ? update.phase === 'downloading' && update.connecting
+                      ? update.done > 0
+                        ? 'Switching to a faster connection...'
+                        : 'Finding fastest download server...'
+                      : isAndroid
+                        ? 'Downloading Android update package...'
+                        : 'Downloading verified update package.'
                     : update.phase === 'needs-permission'
                       ? 'Enable "Install unknown apps" for Drama Ranking.'
                       : update.phase === 'installing'
@@ -237,9 +241,13 @@ export function UpdatePromptModal() {
             <p style={{ color: 'var(--text-muted)' }} className="font-mono-num text-xs">
               {update.phase === 'restarting'
                 ? 'Verified. Closing to run installer and relaunch...'
-                : update.total
-                  ? `${formatBytes(update.done)} of ${formatBytes(update.total)}`
-                  : `${formatBytes(update.done)} downloaded...`}
+                : update.phase === 'downloading' && update.connecting
+                  ? update.done > 0
+                    ? `Switching to a faster connection (resuming from ${formatBytes(update.done)})...`
+                    : 'Connecting to fastest download server...'
+                  : update.total
+                    ? `${formatBytes(update.done)} of ${formatBytes(update.total)}`
+                    : `${formatBytes(update.done)} downloaded...`}
             </p>
           </div>
         ) : update.phase === 'needs-permission' || update.phase === 'installing' ? (
