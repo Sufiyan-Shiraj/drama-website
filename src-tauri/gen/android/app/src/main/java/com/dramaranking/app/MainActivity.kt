@@ -97,6 +97,8 @@ class MainActivity : TauriActivity() {
   @SuppressLint("AddJavascriptInterface")
   override fun onWebViewCreate(webView: WebView) {
     super.onWebViewCreate(webView)
+    webView.settings.mediaPlaybackRequiresUserGesture = false
+    webView.settings.domStorageEnabled = true
     webViewRef = webView
     webView.addJavascriptInterface(DramaAndroidBridge(), "DramaAndroidBridge")
     ViewCompat.requestApplyInsets(window.decorView)

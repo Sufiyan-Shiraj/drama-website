@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.1.10",
+    "date": "2026-12-26",
+    "title": "Mobile Journey Audio Fix & Cleaner Auth UI",
+    "changes": [
+      { "kind": "fixed", "text": "Enabled Android WebView media playback without requiring repeated user gestures (mediaPlaybackRequiresUserGesture = false) and added domStorageEnabled = true in MainActivity.kt." },
+      { "kind": "fixed", "text": "Added strict-origin-when-cross-origin referrer policy in index.html and on YouTube iframes to avoid YouTube Error 153 on mobile WebViews." },
+      { "kind": "fixed", "text": "Fixed Journey audio playback on mobile by preloading the YouTube IFrame API, starting scene 1 inside the Begin tap gesture, keeping a non-zero hidden player container (240x135), setting playsinline/allow/origin, handling ENDED replay, and cleanly recreating failed players." },
+      { "kind": "added", "text": "Added a 2.8s stuck-autoplay watchdog and Tap Audio / Retry status controls on Journey's sound button, plus audible ambient fallback volume." },
+      { "kind": "changed", "text": "Moved Sign in and Sign out buttons out of the HeroBanner into Settings." },
+      { "kind": "changed", "text": "Removed extra Supabase redirect setup text from the Google sign-in panels in Settings and Login." }
+    ]
+  },
+  {
     "version": "0.1.9",
     "date": "2026-12-25",
     "title": "My Fated Boy & Legally Romance Journey Worlds",

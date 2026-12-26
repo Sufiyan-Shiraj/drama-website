@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ImagePlus, Link as LinkIcon, LogIn, LogOut, MoveVertical, Settings } from 'lucide-react';
+import { ImagePlus, Link as LinkIcon, MoveVertical, Settings } from 'lucide-react';
 import { uploadBannerImage } from '../lib/media';
 import type { BannerSetting } from '../lib/types';
 import { isTauriRuntime, platform } from '../platform';
@@ -22,7 +22,6 @@ interface HeroBannerProps {
   syncingPending?: boolean;
   onSyncPending?: () => Promise<void>;
   onUpdateBanner: (banner: BannerSetting) => Promise<void>;
-  onSignOut: () => Promise<void>;
 }
 
 export function HeroBanner({
@@ -40,7 +39,6 @@ export function HeroBanner({
   syncingPending = false,
   onSyncPending,
   onUpdateBanner,
-  onSignOut,
 }: HeroBannerProps) {
   const [editingUrl, setEditingUrl] = useState(false);
   const [urlDraft, setUrlDraft] = useState('');
@@ -239,24 +237,11 @@ export function HeroBanner({
                   <Settings className="h-3.5 w-3.5" />
                   <span>Settings</span>
                 </Link>
-                <button
-                  type="button"
-                  onClick={onSignOut}
-                  style={{
-                    color: 'var(--text-primary)',
-                    borderColor: 'var(--divider-strong)',
-                    backgroundColor: 'var(--surface-hover)',
-                  }}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium hover:opacity-80 sm:min-h-0 sm:rounded-none sm:border-0 sm:border-b sm:bg-transparent sm:px-0 sm:py-0 sm:pb-0.5 sm:font-normal"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>Sign out</span>
-                </button>
               </div>
             ) : isTauriRuntime() ? (
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <Link
-                  to="/login"
+                  to="/settings"
                   style={{
                     borderColor: 'var(--divider-strong)',
                     backgroundColor: 'var(--surface-hover)',
@@ -264,18 +249,7 @@ export function HeroBanner({
                   }}
                   className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-medium hover:opacity-85 sm:min-h-0 sm:px-3 sm:py-1"
                 >
-                  <LogIn style={{ color: 'var(--accent)' }} className="h-3.5 w-3.5" />
-                  <span>Sign in</span>
-                </Link>
-                <Link
-                  to="/settings"
-                  style={{
-                    borderColor: 'var(--divider-strong)',
-                    color: 'var(--text-secondary)',
-                  }}
-                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-medium hover:opacity-85 sm:min-h-0 sm:px-3 sm:py-1"
-                >
-                  <Settings className="h-3.5 w-3.5" />
+                  <Settings style={{ color: 'var(--accent)' }} className="h-3.5 w-3.5" />
                   <span>Settings</span>
                 </Link>
               </div>

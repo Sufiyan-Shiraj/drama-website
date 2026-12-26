@@ -33,7 +33,7 @@ const WatchOrderTable = lazy(() =>
 
 export function HomePage() {
   const navigate = useNavigate();
-  const { isOwner, canEdit, editorialMode, setEditorialMode, user, signOut } = useAuth();
+  const { isOwner, canEdit, editorialMode, setEditorialMode, user } = useAuth();
   const {
     dramas,
     options,
@@ -251,7 +251,6 @@ export function HomePage() {
         syncingPending={syncingPending}
         onSyncPending={syncPendingEdits}
         onUpdateBanner={updateBanner}
-        onSignOut={signOut}
       />
 
       <div ref={toolbarSentinelRef} className="h-px w-full" aria-hidden="true" />

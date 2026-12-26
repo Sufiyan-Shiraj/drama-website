@@ -394,23 +394,12 @@ export function SettingsPage() {
               </div>
 
               {isTauri ? (
-                <div
-                  style={{
-                    borderColor: 'var(--divider)',
-                    backgroundColor: 'var(--surface-hover)',
-                  }}
-                  className="rounded-xl border p-3 text-xs"
-                >
-                  <p style={{ color: 'var(--text-muted)' }} className="leading-relaxed">
-                    Google sign-in opens your default browser and returns via{' '}
-                    <code className="font-mono-num">dramaranking://auth/callback</code>. Make sure
-                    that URL is added to Supabase Auth Redirect URLs.
-                  </p>
+                <div className="pt-1 text-xs">
                   <button
                     type="button"
                     onClick={() => setShowManualAuth((v) => !v)}
-                    style={{ color: 'var(--text-primary)' }}
-                    className="mt-2 inline-flex min-h-[32px] items-center gap-1 text-[11px] font-semibold hover:opacity-80"
+                    style={{ color: 'var(--text-muted)' }}
+                    className="inline-flex min-h-[32px] items-center gap-1 text-[11px] font-medium hover:opacity-80"
                   >
                     {showManualAuth ? (
                       <ChevronDown className="h-3.5 w-3.5" />
@@ -420,7 +409,7 @@ export function SettingsPage() {
                     Didn’t bounce back? Paste redirect URL
                   </button>
                   {showManualAuth ? (
-                    <form onSubmit={handleManualCallback} className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+                    <form onSubmit={handleManualCallback} className="mt-2 flex flex-col gap-2 sm:flex-row">
                       <input
                         type="url"
                         value={callbackDraft}

@@ -105,6 +105,7 @@ export function JourneyPage() {
   }, []);
 
   useEffect(() => {
+    journeyAudio.preloadYouTubeApi();
     return () => {
       journeyAudio.stopAll();
       unlockOrientation();
@@ -332,7 +333,12 @@ export function JourneyPage() {
   }
 
   async function handleStartJourney() {
-    await journeyAudio.unlock();
+    const firstScene = resolvedScenes[0];
+    // Start audio directly inside the user tap gesture before any await
+    void journeyAudio.unlock();
+    if (firstScene) {
+      void journeyAudio.playScene(firstScene.id, firstScene.music);
+    }
     try {
       const orientation = window.screen?.orientation as
         | (ScreenOrientation & { lock?: (mode: string) => Promise<void> })
@@ -605,9 +611,31 @@ export function JourneyPage() {
 
           <button
             type="button"
-            onClick={() => journeyAudio.setMuted(!audioStatus.muted)}
-            aria-label={audioStatus.muted ? 'Unmute song' : 'Mute song'}
-            title={audioStatus.muted ? 'Unmute song (M)' : 'Mute song (M)'}
+            onClick={() => {
+              if (audioStatus.blocked) {
+                journeyAudio.retryPlayback();
+              } else if (audioStatus.mode === 'ambient' && activeScene?.music.youtubeId) {
+                journeyAudio.retryPlayback();
+              } else {
+                journeyAudio.setMuted(!audioStatus.muted);
+              }
+            }}
+            aria-label={
+              audioStatus.blocked
+                ? 'Tap to play song'
+                : audioStatus.muted
+                  ? 'Unmute song'
+                  : 'Mute song'
+            }
+            title={
+              audioStatus.blocked
+                ? 'Autoplay blocked — tap to start song'
+                : audioStatus.errorCode !== null
+                  ? `Fallback audio (YouTube error ${audioStatus.errorCode}) — tap to retry`
+                  : audioStatus.muted
+                    ? 'Unmute song (M)'
+                    : 'Mute song (M)'
+            }
             className={
               landscapeCompact
                 ? 'inline-flex h-8 items-center gap-1 px-2 text-white/80 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] transition hover:text-amber-200'
@@ -617,10 +645,24 @@ export function JourneyPage() {
             {audioStatus.muted ? (
               <VolumeX className={landscapeCompact ? 'h-3.5 w-3.5 text-rose-300' : 'h-4 w-4 text-rose-300'} />
             ) : (
-              <Volume2 className={landscapeCompact ? 'h-3.5 w-3.5 text-amber-300' : 'h-4 w-4 text-amber-300'} />
+              <Volume2
+                className={
+                  landscapeCompact
+                    ? `h-3.5 w-3.5 ${audioStatus.blocked ? 'animate-pulse text-amber-300' : 'text-amber-300'}`
+                    : `h-4 w-4 ${audioStatus.blocked ? 'animate-pulse text-amber-300' : 'text-amber-300'}`
+                }
+              />
             )}
             <span className="font-mono-num text-[10.5px] uppercase tracking-[0.16em]">
-              {audioStatus.muted ? 'Muted' : 'Sound'}
+              {audioStatus.blocked
+                ? 'Tap Audio'
+                : audioStatus.muted
+                  ? 'Muted'
+                  : audioStatus.mode === 'ambient' && activeScene?.music.youtubeId
+                    ? audioStatus.errorCode !== null
+                      ? `Retry (${audioStatus.errorCode})`
+                      : 'Ambient'
+                    : 'Sound'}
             </span>
           </button>
 

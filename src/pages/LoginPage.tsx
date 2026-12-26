@@ -175,21 +175,12 @@ export function LoginPage() {
             </button>
 
             {isTauri ? (
-              <div
-                style={{ borderColor: 'var(--divider)', backgroundColor: 'var(--surface-hover)' }}
-                className="rounded-xl border p-3 text-xs"
-              >
-                <p style={{ color: 'var(--text-secondary)' }} className="leading-relaxed">
-                  Browser login returns via{' '}
-                  <code className="font-mono-num">dramaranking://auth/callback</code>. Ensure that
-                  URI is allowed in Supabase Auth Redirect URLs.
-                </p>
-
+              <div className="pt-1 text-xs">
                 <button
                   type="button"
                   onClick={() => setShowManual((v) => !v)}
-                  style={{ color: 'var(--text-primary)' }}
-                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold hover:opacity-80"
+                  style={{ color: 'var(--text-muted)' }}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium hover:opacity-80"
                 >
                   {showManual ? (
                     <ChevronDown className="h-3.5 w-3.5" />
@@ -200,7 +191,7 @@ export function LoginPage() {
                 </button>
 
                 {showManual ? (
-                  <form onSubmit={handleManualCallback} className="mt-2.5 flex gap-2">
+                  <form onSubmit={handleManualCallback} className="mt-2 flex gap-2">
                     <input
                       type="url"
                       value={callbackDraft}
